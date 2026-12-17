@@ -18,6 +18,7 @@ class ServeSaasMarketing
         'theme2',
         'theme3',
         'theme4',
+        'theme5',
         'css',
         'js',
         'backend_assets',

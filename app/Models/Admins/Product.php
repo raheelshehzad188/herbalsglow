@@ -14,10 +14,16 @@ class Product extends Model
         'store_id', 'shopify_product_id', 'shopify_handle', 'product_name', 'slug',
         'category_id', 'brand', 'product_details',
         'short_discriiption', 'tags', 'product_code', 'sku', 'selling_price',
-        'discount_price', 'status', 'image_one', 'gallary_images', 'ptype'
+        'discount_price', 'status', 'image_one', 'gallary_images', 'ptype',
+        'pdp_features', 'pdp_benefits', 'pdp_ingredients',
+    ];
+
+    protected $casts = [
+        'pdp_features' => 'array',
+        'pdp_benefits' => 'array',
+        'pdp_ingredients' => 'array',
     ];
     
-    // Relationship with Brand
     public function brand()
     {
         return $this->belongsTo(Brand::class, 'brand', 'id');

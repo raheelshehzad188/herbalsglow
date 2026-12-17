@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hair Colors | Premium Hair Color Products in Pakistan</title>
+  <meta name="description" content="Shop 100% original hair color creams, gels and shampoos with free delivery across Pakistan and cash on delivery.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="preload" as="image" href="images/banners/hero-slide-1.webp">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body class="page-home">
+  <script src="js/icons.js"></script>
+
+  <!-- ========== Announcement bar ========== -->
+  <div class="topbar">
+    <div class="container topbar__inner">
+      <ul class="topbar__list">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-truck"></use></svg>Free Delivery Across Pakistan</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-shield-check"></use></svg>100% Original Products</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-package-open"></use></svg>Cash on Delivery</li>
+      </ul>
+      <a class="topbar__phone" href="tel:+923001819306">
+        <svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg>
+        <span>Need Help?</span> 0300 1819306
+      </a>
+    </div>
+  </div>
+
+  <!-- ========== Main navigation ========== -->
+  <header class="header" id="siteHeader">
+    <div class="container header__inner">
+      <button class="header__menu" type="button" data-nav-toggle aria-label="Open menu" aria-expanded="false" aria-controls="siteNav">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+
+      <a class="logo" href="index.html" aria-label="Hair Colors home">
+        <span class="logo__text">
+          <span class="logo__word">HAIR</span>
+          <span class="logo__sub">COLORS</span>
+        </span>
+      </a>
+
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <div class="nav__head">
+          <span>Menu</span>
+          <button type="button" data-nav-close aria-label="Close menu">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <ul class="nav__list">
+          <li><a class="is-active" href="index.html" aria-current="page">Home</a></li>
+          <li><a href="index.html#featured">Shop</a></li>
+          <li><a href="index.html#shades">Hair Colors</a></li>
+          <li><a href="index.html#categories">Hair Care</a></li>
+          <li><a href="index.html#guide">About</a></li>
+          <li><a href="index.html#contact">Contact</a></li>
+          <li><a href="index.html#guide">Blog</a></li>
+        </ul>
+      </nav>
+
+      <form class="search" role="search" action="index.html">
+        <input type="search" name="q" placeholder="Search for products..." aria-label="Search for products">
+        <button type="submit" aria-label="Search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        </button>
+      </form>
+
+      <div class="header__actions">
+        <button class="action" type="button" data-account>
+          <svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg>
+          <span class="action__label">Account</span>
+        </button>
+        <button class="action" type="button" data-open-drawer="wishlist">
+          <span class="action__icon">
+            <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
+            <span class="action__count" data-wishlist-count>0</span>
+          </span>
+          <span class="action__label">Wishlist</span>
+        </button>
+        <button class="action" type="button" data-open-drawer="cart">
+          <span class="action__icon">
+            <svg class="icon" aria-hidden="true"><use href="#i-shopping-cart"></use></svg>
+            <span class="action__count" data-cart-count>0</span>
+          </span>
+          <span class="action__label">Cart</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ========== Hero slider ========== -->
+    <section class="hero" id="heroSlider" aria-roledescription="carousel" aria-label="Featured promotions">
+      <div class="hero__track">
+        <article class="hero__slide is-active">
+          <img src="images/banners/hero-slide-1.webp" alt="Woman with long brown hair beside hair color product boxes" width="2400" height="879" fetchpriority="high">
+          <div class="hero__content">
+            <h1 class="hero__title">Find Your<br>Perfect<br>Hair Color</h1>
+            <p class="hero__text">Explore hair color creams, gels <br>and shampoos for every look.</p>
+            <a class="btn btn--primary hero__cta" href="#featured">Shop Hair Colors <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+          </div>
+        </article>
+        <article class="hero__slide hero__slide--alt" aria-hidden="true">
+          <img src="images/banners/hero-slide-2.webp" alt="Woman with glossy dark brown hair" width="1564" height="576" loading="lazy">
+          <div class="hero__content">
+            <p class="hero__title">Salon Like<br>Hair Color<br>at Home</p>
+            <p class="hero__text">Rich, long lasting color with <br>100% grey coverage.</p>
+            <a class="btn btn--primary hero__cta" href="product.html">Shop Bestseller <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+          </div>
+        </article>
+      </div>
+
+      <button class="hero__arrow hero__arrow--prev" type="button" data-hero-prev aria-label="Previous slide">
+        <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
+      </button>
+      <button class="hero__arrow hero__arrow--next" type="button" data-hero-next aria-label="Next slide">
+        <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+      </button>
+
+      <ul class="hero__benefits">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-shield-check"></use></svg><span>100% Original<br>Products</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-truck"></use></svg><span>Free Delivery<br>All Over Pakistan</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-hand-coins"></use></svg><span>Cash on Delivery<br>Pay When You Receive</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-package-check"></use></svg><span>Easy Returns<br>Hassle Free</span></li>
+      </ul>
+    </section>
+
+    <!-- ========== Shop by category ========== -->
+    <section class="section section--categories" id="categories">
+      <div class="container">
+        <div class="section__head">
+          <h2 class="section__title">Shop by Category</h2>
+          <a class="section__link" href="#featured">View All <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+        </div>
+        <ul class="categories">
+          <li><a class="category" href="index.html?category=cream#featured">
+            <img src="images/categories/hair-color-cream.webp" alt="" width="300" height="300" loading="lazy">
+            <span>Hair Color Cream</span>
+          </a></li>
+          <li><a class="category" href="index.html?category=shampoo#featured">
+            <img src="images/categories/hair-color-shampoo.webp" alt="" width="300" height="300" loading="lazy">
+            <span>Hair Color Shampoo</span>
+          </a></li>
+          <li><a class="category" href="index.html?category=gel#featured">
+            <img src="images/categories/hair-color-gel.webp" alt="" width="300" height="300" loading="lazy">
+            <span>Hair Color Gel</span>
+          </a></li>
+          <li><a class="category" href="index.html?category=shampoo#featured">
+            <img src="images/categories/hair-care.webp" alt="" width="300" height="300" loading="lazy">
+            <span>Hair Care</span>
+          </a></li>
+          <li><a class="category" href="index.html?category=gel#featured">
+            <img src="images/categories/mens-grooming.webp" alt="" width="300" height="300" loading="lazy">
+            <span>Men's Grooming</span>
+          </a></li>
+          <li><a class="category" href="index.html#featured">
+            <img src="images/categories/hair-oils.webp" alt="" width="300" height="300" loading="lazy">
+            <span>Hair Oils</span>
+          </a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ========== Secondary promotional banner ========== -->
+    <section class="promo">
+      <img class="promo__image" src="images/banners/banner-confidence.webp" alt="Woman with long flowing brown hair" width="2400" height="414" loading="lazy">
+      <div class="promo__content">
+        <h2 class="promo__title">Your Color.<br>Your Confidence.</h2>
+        <p class="promo__text">Premium hair color products for a more beautiful you.</p>
+        <a class="btn btn--primary" href="#featured">Explore Collection <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+      </div>
+      <ul class="promo__benefits">
+        <li><span class="ring"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>Long Lasting Color</li>
+        <li><span class="ring"><svg class="icon" aria-hidden="true"><use href="#i-droplet"></use></svg></span>Shiny &amp; Smooth Hair</li>
+        <li><span class="ring"><svg class="icon" aria-hidden="true"><use href="#i-leaf"></use></svg></span>Natural Look</li>
+        <li><span class="ring"><svg class="icon" aria-hidden="true"><use href="#i-feather"></use></svg></span>Safe &amp; Gentle Formula</li>
+      </ul>
+    </section>
+
+    <!-- ========== Featured products ========== -->
+    <section class="section section--featured" id="featured">
+      <div class="container">
+        <div class="section__head">
+          <h2 class="section__title">Featured Products</h2>
+          <div class="tabs" role="group" aria-label="Filter products by category">
+            <button class="tabs__btn is-active" type="button" data-filter="all" aria-pressed="true">All Products</button>
+            <button class="tabs__btn" type="button" data-filter="cream" aria-pressed="false">Hair Color Cream</button>
+            <button class="tabs__btn" type="button" data-filter="gel" aria-pressed="false">Hair Color Gel</button>
+            <button class="tabs__btn" type="button" data-filter="shampoo" aria-pressed="false">Hair Color Shampoo</button>
+          </div>
+        </div>
+        <p class="filter-note" id="filterNote" hidden></p>
+        <div class="product-grid" id="featuredGrid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ========== Shop by brand ========== -->
+    <section class="section section--brands" id="brands">
+      <div class="container">
+        <div class="section__head">
+          <h2 class="section__title">Shop by Brand</h2>
+          <a class="section__link" href="#featured">View All <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+        </div>
+        <ul class="brands">
+          <li><a class="brand" href="index.html?brand=apple#featured"><img src="images/brands/apple.webp" alt="Apple" width="368" height="212" loading="lazy"></a></li>
+          <li><a class="brand" href="index.html?brand=mokeru#featured"><img src="images/brands/mokeru.webp" alt="Mokeru" width="368" height="212" loading="lazy"></a></li>
+          <li><a class="brand" href="index.html?brand=sardar-jee#featured"><img src="images/brands/sardar-jee.webp" alt="Sardar Jee" width="368" height="212" loading="lazy"></a></li>
+          <li><a class="brand" href="index.html?brand=ing#featured"><img src="images/brands/ing.webp" alt="ING" width="368" height="212" loading="lazy"></a></li>
+          <li><a class="brand" href="index.html?brand=lichen#featured"><img src="images/brands/lichen.webp" alt="Lichen" width="368" height="212" loading="lazy"></a></li>
+          <li><a class="brand" href="index.html?brand=yardlie#featured"><img src="images/brands/yardlie.webp" alt="Yardlie" width="372" height="212" loading="lazy"></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ========== Choose a shade ========== -->
+    <section class="section section--shades" id="shades">
+      <div class="container">
+        <div class="section__head section__head--stacked">
+          <div>
+            <h2 class="section__title">Choose a Shade That Feels Like You</h2>
+            <p class="section__sub">Popular hair color shades for a naturally beautiful look.</p>
+          </div>
+          <a class="section__link" href="product.html">View All Shades <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+        </div>
+        <ul class="shades">
+          <li><a class="shade" href="product.html?shade=natural-black">
+            <img src="images/shades/natural-black-large.webp" alt="Natural black hair close-up" width="564" height="284" loading="lazy">
+            <span class="shade__body"><strong>Natural Black</strong><small>Classic and elegant</small></span>
+          </a></li>
+          <li><a class="shade" href="product.html?shade=dark-brown">
+            <img src="images/shades/dark-brown-large.webp" alt="Dark brown hair close-up" width="568" height="284" loading="lazy">
+            <span class="shade__body"><strong>Dark Brown</strong><small>Rich and natural</small></span>
+          </a></li>
+          <li><a class="shade" href="product.html?shade=chocolate-brown">
+            <img src="images/shades/chocolate-brown-large.webp" alt="Chocolate brown hair close-up" width="568" height="284" loading="lazy">
+            <span class="shade__body"><strong>Chocolate Brown</strong><small>Soft and stylish</small></span>
+          </a></li>
+          <li><a class="shade" href="product.html?shade=burgundy">
+            <img src="images/shades/burgundy-large.webp" alt="Burgundy hair close-up" width="572" height="284" loading="lazy">
+            <span class="shade__body"><strong>Burgundy</strong><small>Bold and trendy</small></span>
+          </a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ========== Hair color guide ========== -->
+    <section class="guide" id="guide">
+      <div class="guide__intro">
+        <h2 class="guide__title">How to Choose Your Hair Color?</h2>
+        <p>Simple tips to help you find the right shade for your skin tone and style.</p>
+        <a class="btn btn--primary" href="#faq">Read Full Guide <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+      </div>
+      <div class="guide__model">
+        <img src="images/banners/guide-model.webp" alt="Woman looking down at her long brown hair" width="796" height="576" loading="lazy">
+      </div>
+      <ul class="guide__tips">
+        <li><span class="ring"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg></span><div><strong>Consider Your Skin Tone</strong><p>Choose shades that complement your complexion.</p></div></li>
+        <li><span class="ring"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><div><strong>Think About Your Style</strong><p>Natural or bold, pick what suits you.</p></div></li>
+        <li><span class="ring"><svg class="icon" aria-hidden="true"><use href="#i-package"></use></svg></span><div><strong>Check Product Type</strong><p>Cream, gel or shampoo – select what works for you.</p></div></li>
+        <li><span class="ring"><svg class="icon" aria-hidden="true"><use href="#i-message-square-quote"></use></svg></span><div><strong>Read Reviews</strong><p>See real customer experiences before buying.</p></div></li>
+      </ul>
+    </section>
+
+    <!-- ========== Customer reviews ========== -->
+    <section class="section section--reviews" id="reviews">
+      <div class="container">
+        <div class="section__head">
+          <h2 class="section__title">What Our Customers Say</h2>
+          <a class="section__link" href="product.html#reviews">View All Reviews <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+        </div>
+        <div class="reviews">
+          <article class="review">
+            <img src="images/reviews/ayesha-khan.webp" alt="" width="160" height="160" loading="lazy">
+            <div>
+              <h3>Ayesha Khan</h3>
+              <p class="review__city">Lahore</p>
+              <span class="stars" style="--rating:5" role="img" aria-label="Rated 5 out of 5"></span>
+              <p class="review__text">"Excellent quality! The color is long lasting and gives a natural look. Highly recommended!"</p>
+            </div>
+          </article>
+          <article class="review">
+            <img src="images/reviews/mariam-ali.webp" alt="" width="160" height="160" loading="lazy">
+            <div>
+              <h3>Mariam Ali</h3>
+              <p class="review__city">Karachi</p>
+              <span class="stars" style="--rating:5" role="img" aria-label="Rated 5 out of 5"></span>
+              <p class="review__text">"Fast delivery and original products. My hair looks shiny and healthy after using Apple hair color cream."</p>
+            </div>
+          </article>
+          <article class="review">
+            <img src="images/reviews/sadia-rehman.webp" alt="" width="160" height="160" loading="lazy">
+            <div>
+              <h3>Sadia Rehman</h3>
+              <p class="review__city">Islamabad</p>
+              <span class="stars" style="--rating:5" role="img" aria-label="Rated 5 out of 5"></span>
+              <p class="review__text">"Best hair color products in Pakistan. Great customer service and packaging was perfect."</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== FAQ ========== -->
+    <section class="section section--faq" id="faq">
+      <div class="container">
+        <div class="section__head">
+          <h2 class="section__title">Frequently Asked Questions</h2>
+          <a class="section__link" href="#contact">View All FAQs <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+        </div>
+        <div class="faq" data-accordion>
+          <div class="faq__item">
+            <h3><button class="faq__question" type="button" aria-expanded="false">Are your products original?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button></h3>
+            <div class="faq__answer"><div><p>Yes. Every product we sell is 100% original and sourced directly from authorised suppliers.</p></div></div>
+          </div>
+          <div class="faq__item">
+            <h3><button class="faq__question" type="button" aria-expanded="false">How do I choose the right hair color shade?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button></h3>
+            <div class="faq__answer"><div><p>Start with your skin tone and natural hair color, then pick a shade within two levels of it for the most natural result.</p></div></div>
+          </div>
+          <div class="faq__item">
+            <h3><button class="faq__question" type="button" aria-expanded="false">Do you offer cash on delivery?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button></h3>
+            <div class="faq__answer"><div><p>Yes. Cash on delivery is available all over Pakistan, so you pay only when you receive your order.</p></div></div>
+          </div>
+          <div class="faq__item">
+            <h3><button class="faq__question" type="button" aria-expanded="false">Can I return or exchange a product?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button></h3>
+            <div class="faq__answer"><div><p>Unused, sealed products can be returned or exchanged within 7 days of delivery.</p></div></div>
+          </div>
+          <div class="faq__item">
+            <h3><button class="faq__question" type="button" aria-expanded="false">How long does delivery take?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button></h3>
+            <div class="faq__answer"><div><p>Orders usually arrive within 2–5 working days, depending on your city.</p></div></div>
+          </div>
+          <div class="faq__item">
+            <h3><button class="faq__question" type="button" aria-expanded="false">Do you have a physical store?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button></h3>
+            <div class="faq__answer"><div><p>We are based in Lahore and sell online across Pakistan. Call 0300 1819306 for any help with your order.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========== Footer ========== -->
+  <footer class="footer" id="contact">
+    <div class="container">
+      <div class="footer__grid">
+        <div class="footer__brand">
+          <a class="logo logo--light" href="index.html" aria-label="Hair Colors home">
+            <span class="logo__text">
+              <span class="logo__word">HAIR</span>
+              <span class="logo__sub">COLORS</span>
+            </span>
+          </a>
+          <p>Premium hair color products for a more confident and beautiful you. 100% original products with fast delivery across Pakistan.</p>
+          <ul class="socials">
+            <li><a href="https://www.facebook.com/" target="_blank" rel="noopener" aria-label="Facebook"><svg class="icon" aria-hidden="true"><use href="#i-facebook"></use></svg></a></li>
+            <li><a href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram"><svg class="icon" aria-hidden="true"><use href="#i-instagram"></use></svg></a></li>
+            <li><a href="https://www.youtube.com/" target="_blank" rel="noopener" aria-label="YouTube"><svg class="icon" aria-hidden="true"><use href="#i-youtube"></use></svg></a></li>
+            <li><a href="https://www.tiktok.com/" target="_blank" rel="noopener" aria-label="TikTok"><svg class="icon" aria-hidden="true"><use href="#i-tiktok"></use></svg></a></li>
+            <li><a href="https://wa.me/923001819306" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"></use></svg></a></li>
+          </ul>
+        </div>
+
+        <div class="footer__col">
+          <h3>Quick Links</h3>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="index.html#featured">Shop</a></li>
+            <li><a href="index.html#shades">Hair Colors</a></li>
+            <li><a href="index.html#categories">Hair Care</a></li>
+            <li><a href="index.html#guide">About Us</a></li>
+            <li><a href="index.html#contact">Contact Us</a></li>
+          </ul>
+        </div>
+
+        <div class="footer__col">
+          <h3>Customer Service</h3>
+          <ul>
+            <li><button type="button" data-account>My Account</button></li>
+            <li><a href="index.html#faq">Track Order</a></li>
+            <li><a href="index.html#faq">Shipping Policy</a></li>
+            <li><a href="index.html#faq">Return &amp; Refund Policy</a></li>
+            <li><a href="index.html#faq">Privacy Policy</a></li>
+            <li><a href="index.html#faq">Terms &amp; Conditions</a></li>
+          </ul>
+        </div>
+
+        <div class="footer__col footer__contact">
+          <h3>Contact Info</h3>
+          <ul>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg><a href="tel:+923001819306">0300 1819306</a></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg><a href="mailto:info@haircolors.pk">info@haircolors.pk</a></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-map-pin"></use></svg>Lahore, Pakistan</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>Mon - Sat: 9:00 AM - 9:00 PM</li>
+          </ul>
+        </div>
+
+        <div class="footer__col footer__news">
+          <h3>Newsletter</h3>
+          <p>Subscribe to get special offers, new arrivals and beauty tips.</p>
+          <form class="newsletter" data-newsletter novalidate>
+            <input type="email" name="email" placeholder="Your Email Address" aria-label="Your email address" required>
+            <button type="submit">Subscribe</button>
+          </form>
+          <p class="newsletter__msg" data-newsletter-msg role="status"></p>
+          <ul class="payments" aria-label="Accepted payment methods">
+            <li><img src="images/icons/visa.svg" alt="Visa" width="52" height="30" loading="lazy"></li>
+            <li><img src="images/icons/mastercard.svg" alt="Mastercard" width="52" height="30" loading="lazy"></li>
+            <li><img src="images/icons/easypaisa.svg" alt="Easypaisa" width="52" height="30" loading="lazy"></li>
+            <li><img src="images/icons/jazzcash.svg" alt="JazzCash" width="52" height="30" loading="lazy"></li>
+          </ul>
+        </div>
+      </div>
+      <p class="footer__copy">&copy; 2026 Hair Colors. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <script src="js/cart.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -12,48 +12,55 @@ class CartController extends Controller
 {
     public function add(Request $request)
     {
-        if (Cart::add($request->id, $request->qty ?? 1)) {
+        $qty = max(1, (int) ($request->qty ?? 1));
+        if (Cart::add($request->id, $qty)) {
             return response()->json([
-                'msg'=>'Product Added to Cart',
-                'msg_type'=>'success',
-                'qty'=> Cart::qty()
-            ]);
-        } else {
-            return response()->json([
-                'msg'=>'Item out of stock!',
-                'msg_type'=>'danger',
+                'msg' => 'Product Added to Cart',
+                'msg_type' => 'success',
+                'qty' => Cart::qty(),
+                'cart' => $this->cartPayload(),
             ]);
         }
+
+        return response()->json([
+            'msg' => 'Item out of stock!',
+            'msg_type' => 'danger',
+            'qty' => Cart::qty(),
+            'cart' => $this->cartPayload(),
+        ], 422);
     }
 
     public function remove($id)
     {
         Cart::remove($id);
-        
-        // Return JSON response for AJAX requests
+
         if (request()->wantsJson() || request()->ajax()) {
-            return Api::setResponse('cart', Session::get('cart', []));
+            return response()->json([
+                'ok' => true,
+                'qty' => Cart::qty(),
+                'cart' => $this->cartPayload(),
+            ]);
         }
-        
+
         return redirect('/cart')->with([
-            'msg'=>'Cart item removed successfully',
-            'msg_type'=>'success',
+            'msg' => 'Cart item removed successfully',
+            'msg_type' => 'success',
         ]);
     }
 
     public function increment(Request $request)
     {
         if (Cart::increase($request->id)) {
-            return Api::setResponse('cart', Session::get('cart'));
-        } else {
-            return Api::setError('Item out of stock!');
+            return response()->json(['ok' => true, 'qty' => Cart::qty(), 'cart' => $this->cartPayload()]);
         }
+
+        return response()->json(['ok' => false, 'msg' => 'Item out of stock!'], 422);
     }
 
     public function decrement(Request $request)
     {
         Cart::decrease($request->id);
-        return Api::setResponse('cart', Session::get('cart'));
+        return response()->json(['ok' => true, 'qty' => Cart::qty(), 'cart' => $this->cartPayload()]);
     }
 
     public function clear()
@@ -61,7 +68,7 @@ class CartController extends Controller
         Cart::clear();
 
         if (request()->wantsJson() || request()->ajax()) {
-            return response()->json(['success' => true]);
+            return response()->json(['success' => true, 'qty' => 0, 'cart' => $this->cartPayload()]);
         }
 
         return redirect('/cart');
@@ -69,40 +76,42 @@ class CartController extends Controller
 
     public function getCartData()
     {
-        $cart = Session::get('cart', []);
-        $cartData = [
-            'qty' => 0,
-            'amount' => 0,
-            'items' => [],
-            'shipping_charges' => 0
-        ];
+        return response()->json(['cart' => $this->cartPayload()]);
+    }
 
-        // Get shipping charges from settings
-        $setting = \DB::table('setting')->where('id', 1)->first();
-        $shippingCharges = $setting ? ($setting->shipping_charges ?? 0) : 0;
-
-        if (!empty($cart) && isset($cart['items'])) {
-            $cartData['qty'] = count($cart['items']) ?? 0;
-            $cartData['amount'] = $cart['amount'] ?? 0;
-            $cartData['shipping_charges'] = $shippingCharges;
-            
-            // Re-index items array to remove gaps
-            $cart['items'] = array_values($cart['items']);
-            
-            foreach ($cart['items'] as $item) {
-                $product = \App\Models\Admins\Product::find($item['id']);
-                if ($product) {
-                    $cartData['items'][] = [
-                        'id' => $item['id'],
-                        'name' => $product->product_name,
-                        'price' => $product->discount_price,
-                        'qty' => $item['qty'],
-                        'image' => !empty($product->image_one) ? custom_assets($product->image_one) : '/theme2/img/solo.webp'
-                    ];
-                }
+    protected function cartPayload(): array
+    {
+        $products = Cart::products();
+        $amount = 0;
+        $items = [];
+        foreach ($products as $product) {
+            if (!$product) {
+                continue;
             }
+            $unit = (float) ($product->discount_price ?: $product->selling_price);
+            $line = $unit * (int) $product->qty;
+            $amount += $line;
+            $items[] = [
+                'id' => (int) $product->id,
+                'name' => (string) $product->product_name,
+                'price' => $unit,
+                'price_fmt' => format_amount($unit),
+                'line_fmt' => format_amount($line),
+                'qty' => (int) $product->qty,
+                'image' => storefront_img($product->image_one ?? '', asset('theme4/assets/images/homepage-one/product-img/product-img-1.webp')),
+                'url' => product_url($product),
+                'remove_url' => url('cart/remove/' . $product->id),
+            ];
         }
 
-        return response()->json(['cart' => $cartData]);
+        $setting = \DB::table('setting')->where('id', 1)->first();
+
+        return [
+            'qty' => Cart::qty(),
+            'amount' => $amount,
+            'amount_fmt' => format_amount($amount),
+            'items' => $items,
+            'shipping_charges' => $setting ? (float) ($setting->shipping_charges ?? 0) : 0,
+        ];
     }
 }

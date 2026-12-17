@@ -6,6 +6,15 @@
     $footerBg = storefront_img('', '/theme4/assets/images/homepage-one/footer-bg.webp');
     $phone = $site->phone ?? '+ 00645 4568';
     $address = $site->footer_text ?? '4517 Washington Ave. Manchester, Kentucky 39495';
+    $whatsappRaw = (string) ($site->whatsapp ?? $site->phone ?? '');
+    $whatsappNumber = preg_replace('/\D+/', '', $whatsappRaw);
+    if ($whatsappNumber !== '' && strpos($whatsappNumber, '92') !== 0) {
+        $whatsappNumber = ltrim($whatsappNumber, '0');
+        if ($whatsappNumber !== '' && strpos($whatsappNumber, '92') !== 0) {
+            $whatsappNumber = '92' . $whatsappNumber;
+        }
+    }
+    $whatsappUrl = $whatsappNumber !== '' ? ('https://wa.me/' . $whatsappNumber) : null;
 @endphp
 @if(theme_setting('footer.enabled', true))
 <section class="product footer" style="background-image:url('{{ $footerBg }}');background-size:cover;background-position:center top;background-repeat:no-repeat;background-color:#111;">
@@ -116,4 +125,17 @@
         <hr>
     </div>
 </section>
+@endif
+
+@if($whatsappUrl)
+<a href="{{ $whatsappUrl }}"
+   class="t4-whatsapp-float"
+   target="_blank"
+   rel="noopener"
+   aria-label="WhatsApp Chat">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
+        <path fill="currentColor" d="M16.1 3C9.5 3 4.1 8.3 4.1 14.9c0 2.6.8 5 2.2 7L4 29l7.3-2.2c1.9 1.1 4.1 1.7 6.4 1.7 6.6 0 12-5.4 12-12S22.7 3 16.1 3zm0 21.9c-2 0-3.9-.5-5.6-1.5l-.4-.2-4.3 1.3 1.4-4.2-.3-.4c-1.2-1.8-1.8-3.9-1.8-6 0-5.5 4.5-10 10-10s10 4.5 10 10-4.5 10-10 10zm5.5-7.5c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2s-.8 1-.9 1.1-.3.2-.6.1c-.3-.2-1.2-.4-2.3-1.4-.8-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6.1-.1.3-.3.4-.5.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.2-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.4 1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4 0-.1-.2-.2-.5-.3z"/>
+    </svg>
+    <span class="t4-whatsapp-float__label">WhatsApp Chat</span>
+</a>
 @endif

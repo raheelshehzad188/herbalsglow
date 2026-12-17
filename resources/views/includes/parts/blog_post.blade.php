@@ -5,7 +5,7 @@
             @foreach ($homeposts as  $k=>$v)
             @if($k <= 2)
             <div class="col-lg-4 col-md-4 col-sm-6 pb-1">
-                <a class="post-link" href="/blog/{{$v->slug}}">
+                <a class="post-link" href="{{ blog_url($v) }}">
     <div class="post-wrap">
 
       <div class="post-image" style="background-image: url('{{url($v->image)}}')">

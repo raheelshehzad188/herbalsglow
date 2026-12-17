@@ -6,75 +6,84 @@
 @section('category_active_c1','collapse in')
 
 @section('content')
+@php
+    $isEdit = !empty($edit->id);
+    $nameValue = old('category_name', old('name', $edit->name ?? ''));
+@endphp
 <div class="wrapper wrapper-content animated fadeInRight">
     <div class="sa-page-head">
         <div>
             <h2 class="sa-h2">Categories</h2>
-            <p class="sa-muted">Organize products for this store.</p>
+            <p class="sa-muted">Organize products for this store. Image and SEO are optional.</p>
         </div>
     </div>
 
     <div class="sa-card">
-        <h3>{{ isset($edit->id) ? 'Edit category' : 'Add category' }}</h3>
-        <form role="form" autocomplete="off" method="post" enctype="multipart/form-data">
+        <h3>{{ $isEdit ? 'Edit category' : 'Add category' }}</h3>
+        <form role="form" autocomplete="off" method="post" enctype="multipart/form-data"
+              action="{{ $isEdit ? route('admins.category', $edit->id) : route('admins.category') }}">
             @csrf
+            <input type="hidden" name="hidden_id" value="{{ $isEdit ? $edit->id : 0 }}">
             <div class="row">
                 <div class="col-md-6">
                     <div class="sa-field">
-                        <label>Title</label>
-                        <input type="text" required name="name" value="{{isset($edit->name) ? $edit->name : ""}}" class="form-control">
+                        <label for="category_name">Title <span style="color:#d72c0d;">*</span></label>
+                        <input type="text" id="category_name" required name="category_name" value="{{ $nameValue }}" class="form-control" placeholder="e.g. Hair Color Cream">
                     </div>
                     <div class="sa-field">
                         <label>Sort order</label>
-                        <input type="number" name="sort" value="{{isset($edit->sort) ? $edit->sort : 0}}" class="form-control" min="0">
+                        <input type="number" name="sort" value="{{ old('sort', $edit->sort ?? 0) }}" class="form-control" min="0">
                         <small>Lower numbers appear first</small>
                     </div>
                     <div class="sa-field">
                         <label>Home page sort</label>
-                        <input type="number" name="home_sort" value="{{isset($edit->home_sort) ? $edit->home_sort : 0}}" class="form-control" min="0">
+                        <input type="number" name="home_sort" value="{{ old('home_sort', $edit->home_sort ?? 0) }}" class="form-control" min="0">
                     </div>
                     <div class="sa-field">
                         <label>Featured image</label>
-                        <input type="file" onchange="readURL(this);" <?php echo isset($edit->id) ? null : "required"; ?> accept="image/png, image/gif, image/jpeg" class="form-control" name="image_one">
-                        <img src="<?php echo isset($edit->image) ? asset($edit->image) : null; ?>" alt="" <?php echo isset($edit->image) ? 'style="width:100px;margin-top:8px;"' : 'style="display:none;width:100px;margin-top:8px;"'; ?>>
+                        <input type="file" onchange="readURL(this);" accept="image/png,image/gif,image/jpeg,image/webp" class="form-control" name="image_one">
+                        <small class="sa-muted">Optional. JPG, PNG, WEBP or GIF.</small>
+                        <img src="{{ !empty($edit->image) ? img_url($edit->image) : '' }}" alt="" @if(empty($edit->image)) style="display:none;width:100px;margin-top:8px;" @else style="width:100px;margin-top:8px;" @endif>
+                    </div>
+                    <div class="sa-field">
+                        <label class="sa-flag" style="display:inline-flex;align-items:center;gap:8px;margin:0;">
+                            <input type="checkbox" name="show_on_home" value="1"
+                                {{ (int) old('show_on_home', $edit->show_on_home ?? 0) === 1 ? 'checked' : '' }}>
+                            Show on homepage
+                        </label>
                     </div>
                 </div>
                 <div class="col-md-6">
                     <div class="sa-field">
                         <label>SEO title</label>
-                        <input type="text" class="form-control" required value="<?php echo isset($seo->title) ? htmlspecialchars($seo->title) : null; ?>" name="stitle">
+                        <input type="text" class="form-control" value="{{ old('stitle', $seo->title ?? '') }}" name="stitle" placeholder="Auto-fills from title if empty">
                     </div>
                     <div class="sa-field">
                         <label>SEO description</label>
-                        <input type="text" class="form-control" required value="<?php echo isset($seo->description) ? htmlspecialchars($seo->description) : null; ?>" name="sdescription">
+                        <input type="text" class="form-control" value="{{ old('sdescription', $seo->description ?? '') }}" name="sdescription" placeholder="Optional">
                     </div>
                     <div class="sa-field">
                         <label>SEO keywords</label>
-                        <input type="text" class="form-control" required value="<?php echo isset($seo->keywords) ? htmlspecialchars($seo->keywords) : null; ?>" name="skeywords">
+                        <input type="text" class="form-control" value="{{ old('skeywords', $seo->keywords ?? '') }}" name="skeywords" placeholder="Optional">
                     </div>
                     <div class="sa-field">
                         <label>Status</label>
                         <select name="status" class="form-control" required>
-                            <option value="1" <?= (isset($edit->status) && $edit->status == 1)?'selected':''; ?>>Active</option>
-                            <option value="0" <?= (isset($edit->status) && $edit->status == 0)?'selected':''; ?>>Inactive</option>
+                            <option value="1" @if((int) old('status', $edit->status ?? 1) === 1) selected @endif>Active</option>
+                            <option value="0" @if((int) old('status', $edit->status ?? 1) === 0) selected @endif>Inactive</option>
                         </select>
                     </div>
                 </div>
             </div>
-            @if(isset($edit->show_on_home) && $edit->show_on_home == 1)
             <div class="sa-field">
                 <label>Description</label>
-                <textarea class="summernote form-control" name="short_discriiption" id="short_discriiption" style="height:200px"><?php echo isset($edit->short_description) ? htmlspecialchars($edit->short_description) : null; ?></textarea>
+                <textarea class="summernote form-control" name="short_description" id="short_description" style="height:200px">{{ old('short_description', $edit->short_description ?? '') }}</textarea>
             </div>
-            @endif
             @error('name')
             <span class="help-block m-b-none text-danger">{{$message}}</span>
             @enderror
-            @if(isset($edit->id))
-            <input type="hidden" name="hidden_id" value="{{$edit->id}}">
-            @endif
             <button class="sa-btn sa-btn-primary" type="submit">Save category</button>
-            @if(isset($edit->id))
+            @if($isEdit)
             <a href="{{ route('admins.category') }}" class="sa-btn sa-btn-secondary">Cancel</a>
             @endif
         </form>
@@ -100,7 +109,13 @@
                 @foreach ($categories as $item)
                     <tr>
                         <td>{{$sr++}}</td>
-                        <td><img src="{{asset($item->image)}}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;"></td>
+                        <td>
+                            @if(!empty($item->image))
+                                <img src="{{ img_url($item->image) }}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;" alt="">
+                            @else
+                                <span class="sa-muted">—</span>
+                            @endif
+                        </td>
                         <td><strong>{{$item->name}}</strong></td>
                         <td>{{$item->sort ?? 0}}</td>
                         <td>{{$item->home_sort ?? 0}}</td>
@@ -135,7 +150,7 @@ function readURL(input) {
     if (input.files && input.files[0]) {
         var reader = new FileReader();
         reader.onload = function (e) {
-            $(input).next('img').attr('src', e.target.result).show();
+            $(input).siblings('img').attr('src', e.target.result).show();
         };
         reader.readAsDataURL(input.files[0]);
     }
@@ -154,10 +169,6 @@ function updateStatus(status,product_id) {
 $(document).ready(function(){
     $('input[name="product_status"]').change(function(){
         updateStatus($(this).is(':checked') ? 1 : 0, $(this).data('id'));
-    });
-    $(document).on("submit","#product_form",function(){
-        $("#short_discriiption").val($('#short_discriiption').summernote('code'));
-        return true;
     });
 });
 </script>

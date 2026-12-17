@@ -443,6 +443,8 @@ class WooCommerceImportController extends Controller
             'options' => 'Product options',
             'inventory' => 'Inventory',
             'tags' => 'Product tags',
+            'seo' => 'SEO meta (title, description, keywords)',
+            'reviews' => 'Product reviews',
             'orders' => 'Orders',
         ];
     }

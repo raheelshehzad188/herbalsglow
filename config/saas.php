@@ -10,6 +10,12 @@ return [
     'primary_domain' => env('SAAS_PRIMARY_DOMAIN', 'platform.herbalsglow.test'),
 
     /*
+    | When false, /superadmin and SaaS control-plane routes are blocked on this
+    | install (404). Use on merchant store domains like zenmart.com.pk.
+    */
+    'suite_enabled' => filter_var(env('SAAS_SUITE_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+
+    /*
     | Hosts that keep the local first-store fallback and may open /platform
     | and /superadmin even when SAAS_PRIMARY_DOMAIN is set.
     */

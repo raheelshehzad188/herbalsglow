@@ -14,5 +14,6 @@ class Rating extends Model
 
     protected $fillable = [
         'store_id', 'pid', 'status', 'is_read', 'name', 'email', 'review', 'rate', 'question',
+        'image', 'city', 'show_on_home',
     ];
 }

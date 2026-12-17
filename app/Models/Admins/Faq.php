@@ -8,5 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 class Faq extends Model
 {
     use HasFactory;
-    protected $table="faq";
+
+    protected $table = 'faq';
+
+    protected $fillable = [
+        'store_id',
+        'question',
+        'answer',
+        'status',
+    ];
 }

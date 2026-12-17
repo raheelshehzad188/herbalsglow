@@ -10,5 +10,5 @@ class Brand extends Model
 {
     use HasFactory, BelongsToStore;
 
-    protected $fillable = ['store_id', 'name', 'slug', 'status', 'title', 'description', 'keywords', 's_schema'];
+    protected $fillable = ['store_id', 'name', 'slug', 'image', 'status', 'title', 'description', 'keywords', 's_schema'];
 }

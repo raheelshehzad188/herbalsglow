@@ -37,19 +37,94 @@ if (!function_exists('theme_path')) {
 
 if (!function_exists('product_path')) {
     function product_path($product): string {
-        $handle = trim((string) (is_object($product) ? ($product->shopify_handle ?? '') : ($product['shopify_handle'] ?? '')));
         $slug = trim((string) (is_object($product) ? ($product->slug ?? '') : ($product['slug'] ?? '')));
-        $key = $handle !== '' ? $handle : $slug;
-        if ($handle !== '') {
-            return '/products/' . ltrim($key, '/');
+        if ($slug === '') {
+            $slug = trim((string) (is_object($product) ? ($product->shopify_handle ?? '') : ($product['shopify_handle'] ?? '')));
         }
-        return '/product/' . ltrim($slug, '/');
+        if ($slug === '') {
+            return '/';
+        }
+
+        return \App\Support\ProductUrl::pathForSlug($slug);
+    }
+}
+
+if (!function_exists('product_url_prefix')) {
+    function product_url_prefix(): string {
+        return \App\Support\ProductUrl::prefix();
     }
 }
 
 if (!function_exists('product_url')) {
     function product_url($product): string {
         return url(product_path($product));
+    }
+}
+
+if (!function_exists('category_path')) {
+    function category_path($category): string {
+        $slug = trim((string) (is_object($category) ? ($category->slug ?? '') : ($category['slug'] ?? '')));
+        return $slug === '' ? '/' : \App\Support\StorefrontPermalinks::pathFor('category', $slug);
+    }
+}
+
+if (!function_exists('category_url')) {
+    function category_url($category): string {
+        return url(category_path($category));
+    }
+}
+
+if (!function_exists('collection_path')) {
+    function collection_path($collection): string {
+        $slug = trim((string) (is_object($collection) ? ($collection->slug ?? '') : ($collection['slug'] ?? '')));
+        return $slug === '' ? '/' : \App\Support\StorefrontPermalinks::pathFor('collection', $slug);
+    }
+}
+
+if (!function_exists('collection_url')) {
+    function collection_url($collection): string {
+        return url(collection_path($collection));
+    }
+}
+
+if (!function_exists('collections_index_url')) {
+    function collections_index_url(): string {
+        return url(\App\Support\StorefrontPermalinks::indexPath('collection'));
+    }
+}
+
+if (!function_exists('blog_path')) {
+    function blog_path($post): string {
+        $articleHandle = trim((string) (is_object($post) ? ($post->shopify_handle ?? '') : ($post['shopify_handle'] ?? '')));
+        $blogHandle = trim((string) (is_object($post) ? ($post->shopify_blog_handle ?? '') : ($post['shopify_blog_handle'] ?? '')));
+        if ($articleHandle !== '' && $blogHandle !== '') {
+            return '/blogs/' . ltrim($blogHandle, '/') . '/' . ltrim($articleHandle, '/');
+        }
+        $slug = trim((string) (is_object($post) ? ($post->slug ?? '') : ($post['slug'] ?? '')));
+        return '/blog/' . ltrim($slug, '/');
+    }
+}
+
+if (!function_exists('blog_url')) {
+    function blog_url($post): string {
+        return url(blog_path($post));
+    }
+}
+
+if (!function_exists('blog_category_path')) {
+    function blog_category_path($category): string {
+        $handle = trim((string) (is_object($category) ? ($category->shopify_handle ?? '') : ($category['shopify_handle'] ?? '')));
+        if ($handle !== '') {
+            return '/blogs/' . ltrim($handle, '/');
+        }
+        $slug = trim((string) (is_object($category) ? ($category->slug ?? '') : ($category['slug'] ?? '')));
+        return '/blog_category/' . ltrim($slug, '/');
+    }
+}
+
+if (!function_exists('blog_category_url')) {
+    function blog_category_url($category): string {
+        return url(blog_category_path($category));
     }
 }
 
@@ -139,11 +214,29 @@ if (!function_exists('page_url')) {
             return url('/' . ltrim($route, '/'));
         }
 
-        if (!empty($page->slug)) {
-            return url('/' . ltrim((string) $page->slug, '/'));
+        $slug = trim((string) ($page->slug ?? ''));
+        if ($slug === '') {
+            return url('/');
         }
 
-        return url('/');
+        return url(\App\Support\StorefrontPermalinks::pathFor('page', $slug));
+    }
+}
+
+if (!function_exists('page_path')) {
+    function page_path($page): string {
+        if (!$page) {
+            return '/';
+        }
+        if (!empty($page->route)) {
+            $route = trim((string) $page->route);
+            if ($route === '/') {
+                return '/';
+            }
+            return '/' . ltrim($route, '/');
+        }
+        $slug = trim((string) ($page->slug ?? ''));
+        return $slug === '' ? '/' : \App\Support\StorefrontPermalinks::pathFor('page', $slug);
     }
 }
 
@@ -167,6 +260,54 @@ if (!function_exists('footer_menus')) {
     }
 }
 
+if (!function_exists('nav_menu')) {
+    function nav_menu(string $location) {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('menus') || !\Illuminate\Support\Facades\Schema::hasTable('menu_items')) {
+            return collect();
+        }
+
+        try {
+            $query = \App\Models\Admins\Menu::query()
+                ->where('location', $location)
+                ->where('status', 1);
+            $storeId = \App\Support\CurrentStore::id() ?: \App\Support\StoreContext::id();
+            if ($storeId && \Illuminate\Support\Facades\Schema::hasColumn('menus', 'store_id')) {
+                $query->withoutStore()->where(function ($q) use ($storeId) {
+                    $q->where('store_id', $storeId)->orWhereNull('store_id');
+                });
+            }
+            $menu = $query->orderByDesc('id')->first();
+            if (!$menu) {
+                return collect();
+            }
+
+            $items = \App\Models\Admins\MenuItem::where('menu_id', $menu->id)
+                ->where('status', 1)
+                ->orderBy('sort')
+                ->orderBy('id')
+                ->get();
+
+            $byParent = [];
+            foreach ($items as $item) {
+                $pid = (int) ($item->parent_id ?? 0);
+                $byParent[$pid][] = $item;
+            }
+
+            $attach = function ($parentId) use (&$attach, $byParent) {
+                $nodes = collect($byParent[$parentId] ?? []);
+                foreach ($nodes as $node) {
+                    $node->setRelation('children', $attach((int) $node->id));
+                }
+                return $nodes;
+            };
+
+            return $attach(0);
+        } catch (\Throwable $e) {
+            return collect();
+        }
+    }
+}
+
 if (!function_exists('img_url')) {
     /**
      * Build image URL from .env IMG_URL (fallback: APP_URL).
@@ -182,8 +323,15 @@ if (!function_exists('img_url')) {
         $path = trim((string) $path);
 
         if (preg_match('#^https?://#i', $path)) {
+            $path = preg_replace('#^(https?://[^/]+)/public/(images|gallery|img)/#i', '$1/$2/', $path);
             if (!preg_match('#^https?://(127\.0\.0\.1|localhost)(:\d+)?/#i', $path)) {
                 $path = preg_replace('#^http://#i', 'https://', $path);
+            }
+            $localFromAbs = preg_replace('#^https?://[^/]+/#i', '', $path);
+            $localFromAbs = preg_replace('#^public/#', '', $localFromAbs);
+            $localFromAbs = preg_replace('#\?.*$#', '', $localFromAbs);
+            if ($localFromAbs !== '' && is_file(public_path($localFromAbs))) {
+                return '/' . ltrim($localFromAbs, '/') . '?v=' . @filemtime(public_path($localFromAbs));
             }
             return $path;
         }
@@ -202,7 +350,9 @@ if (!function_exists('img_url')) {
             return '/' . ltrim($localRelative, '/') . '?v=' . @filemtime($localAbsolute);
         }
 
-        $url = $base . '/' . $path;
+        // DB often stores "public/images/..." — serve as /images/... (docroot maps to public/).
+        $webPath = $localRelative !== '' ? $localRelative : $path;
+        $url = $base . '/' . ltrim($webPath, '/');
         if (!preg_match('#^https?://(127\.0\.0\.1|localhost)(:\d+)?/#i', $url)) {
             $url = preg_replace('#^http://#i', 'https://', $url);
         }
@@ -228,6 +378,53 @@ if (!function_exists('storefront_img')) {
     }
 }
 
+if (!function_exists('pdp_safe_style')) {
+    function pdp_safe_style($style = ''): string {
+        $allowed = [
+            'color', 'background-color', 'font-size', 'font-family', 'font-weight',
+            'font-style', 'text-align', 'text-decoration', 'line-height',
+        ];
+        $out = [];
+        foreach (explode(';', (string) $style) as $decl) {
+            $parts = explode(':', $decl, 2);
+            if (count($parts) < 2) {
+                continue;
+            }
+            $prop = strtolower(trim($parts[0]));
+            $val = trim($parts[1]);
+            if (!in_array($prop, $allowed, true) || $val === '') {
+                continue;
+            }
+            if (preg_match('/expression|javascript|url\s*\(|@import|behavior/i', $val)) {
+                continue;
+            }
+            if (!preg_match('/^[a-z0-9#\s,.\-%()\'"]+$/i', $val)) {
+                continue;
+            }
+            $out[] = $prop . ': ' . $val;
+        }
+
+        return implode('; ', $out);
+    }
+}
+
+if (!function_exists('pdp_safe_html')) {
+    function pdp_safe_html($html = ''): string {
+        $html = trim((string) $html);
+        if ($html === '') {
+            return '';
+        }
+        $html = preg_replace('#</?(script|iframe|object|embed|link|meta|style|form|input|button|textarea)\b[^>]*>#i', '', $html);
+        $html = preg_replace('/\s(on\w+)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]*)/i', '', $html);
+        $html = preg_replace_callback('/\sstyle\s*=\s*("|\')(.*?)\1/is', function ($m) {
+            $safe = pdp_safe_style($m[2]);
+            return $safe === '' ? '' : ' style="' . $safe . '"';
+        }, $html);
+        $html = str_replace(['“', '”', '„'], '"', $html);
+        return $html;
+    }
+}
+
 if (!function_exists('img_cdn_url')) {
     /**
      * Always build image URL from IMG_URL (no local fallback).
@@ -250,7 +447,10 @@ if (!function_exists('img_cdn_url')) {
         }
 
         $path = str_replace('\\', '/', ltrim($path, '/'));
-        $url = $base . '/' . $path;
+        if (strpos($path, 'public/') === 0) {
+            $path = substr($path, 7);
+        }
+        $url = $base . '/' . ltrim($path, '/');
 
         if (!preg_match('#^https?://(127\.0\.0\.1|localhost)(:\d+)?/#i', $url)) {
             $url = preg_replace('#^http://#i', 'https://', $url);

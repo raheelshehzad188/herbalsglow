@@ -20,6 +20,9 @@ class Setting extends Model
         'phonetwo',
         'youtube',
         'welcome_message',
+        'topbar_1',
+        'topbar_2',
+        'topbar_3',
         'site_title',
         'title',
         'description',
@@ -55,6 +58,10 @@ class Setting extends Model
         'theme_style',
         'active_theme',
         'home_layout',
-        'head_scripts'
+        'head_scripts',
+        'product_url_prefix',
+        'category_url_prefix',
+        'collection_url_prefix',
+        'page_url_prefix',
     ];
 }

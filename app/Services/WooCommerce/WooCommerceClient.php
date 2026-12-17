@@ -37,6 +37,72 @@ class WooCommerceClient
         return $scheme . '://' . $host . $port . $path;
     }
 
+    public static function productSeo(array $p): array
+    {
+        $title = '';
+        $desc = '';
+        foreach ($p['meta_data'] ?? [] as $meta) {
+            $key = (string) ($meta['key'] ?? '');
+            $val = $meta['value'] ?? '';
+            if (!is_string($val)) {
+                continue;
+            }
+            $val = trim($val);
+            if ($val === '') {
+                continue;
+            }
+            if (in_array($key, ['_yoast_wpseo_title', 'rank_math_title', '_aioseo_title'], true)) {
+                $title = $val;
+            }
+            if (in_array($key, ['_yoast_wpseo_metadesc', 'rank_math_description', '_aioseo_description'], true)) {
+                $desc = $val;
+            }
+        }
+        if ($title === '') {
+            $title = trim((string) ($p['yoast_head_json']['title'] ?? ''));
+        }
+        if ($desc === '') {
+            $desc = trim((string) ($p['yoast_head_json']['description'] ?? $p['short_description'] ?? ''));
+            $desc = trim(strip_tags($desc));
+        }
+        return ['seo_title' => $title, 'seo_description' => $desc];
+    }
+
+    /**
+     * @return array{0: array<int,array>, 1: ?string}
+     */
+    public function reviewsPage(WooCommerceConnection $connection, ?string $cursor = null): array
+    {
+        $page = max(1, (int) ($cursor ?: 1));
+        try {
+            [$items, $meta] = $this->get($connection, 'products/reviews', [
+                'page' => $page,
+                'per_page' => 50,
+                'status' => 'all',
+            ]);
+        } catch (\Throwable $e) {
+            return [[], null];
+        }
+        $mapped = [];
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $mapped[] = [
+                'id' => (string) ($item['id'] ?? ''),
+                'product_id' => (string) ($item['product_id'] ?? ''),
+                'author' => (string) ($item['reviewer'] ?? 'Customer'),
+                'email' => (string) ($item['reviewer_email'] ?? ''),
+                'body' => (string) ($item['review'] ?? ''),
+                'rating' => max(1, min(5, (int) ($item['rating'] ?? 5))),
+                'published' => ($item['status'] ?? '') === 'approved',
+                'submitted_at' => $item['date_created'] ?? null,
+            ];
+        }
+        $next = $page < (int) ($meta['pages'] ?? 1) ? (string) ($page + 1) : null;
+        return [$mapped, $next];
+    }
+
     public static function hostFromUrl(string $url): string
     {
         return strtolower((string) parse_url($url, PHP_URL_HOST));
@@ -298,6 +364,8 @@ class WooCommerceClient
             }
         }
 
+        $seo = self::productSeo($p);
+
         return [
             'id' => $id,
             'title' => $p['name'] ?? 'Untitled',
@@ -307,6 +375,9 @@ class WooCommerceClient
             'product_type' => $p['type'] ?? '',
             'tags' => implode(', ', $tags),
             'status' => $this->mapStatus((string) ($p['status'] ?? 'publish')),
+            'seo_title' => $seo['seo_title'],
+            'seo_description' => $seo['seo_description'],
+            'reviews' => [],
             'variants' => $variants,
             'images' => $images,
             'options' => $options,

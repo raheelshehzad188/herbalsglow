@@ -116,6 +116,8 @@ class WooCommerceImporter extends ShopifyImporter
                     $this->importCollectionsPage($job, $connection, $client, $cursor);
                 } elseif ($stage === 'products') {
                     $this->importProductsPage($job, $connection, $client, $cursor);
+                } elseif ($stage === 'reviews') {
+                    $this->importReviewsPage($job, $connection, $cursor);
                 } elseif ($stage === 'orders') {
                     $this->importOrdersPage($job, $connection, $client, $cursor);
                 } else {
@@ -168,7 +170,7 @@ class WooCommerceImporter extends ShopifyImporter
         $config = $job->config();
         $types = $config['types'] ?? [];
         if (!in_array('products', $types, true) && !in_array('brands', $types, true)) {
-            $cursor['stage'] = in_array('orders', $types, true) ? 'orders' : 'done';
+            $cursor['stage'] = $this->stageAfterProducts($types);
             $cursor['page_info'] = null;
             $job->setCursor($cursor);
             $job->save();
@@ -193,10 +195,15 @@ class WooCommerceImporter extends ShopifyImporter
             $job->save();
             return;
         }
-        $cursor['stage'] = in_array('orders', $types, true) ? 'orders' : 'done';
+        $cursor['stage'] = $this->stageAfterProducts($types);
         $cursor['page_info'] = null;
         $job->setCursor($cursor);
         $job->save();
+    }
+
+    protected function fetchReviewsPage($connection, ?string $cursor): array
+    {
+        return app(WooCommerceClient::class)->reviewsPage($connection, $cursor);
     }
 
     protected function importOrdersPage($job, $connection, $client, array $cursor): void

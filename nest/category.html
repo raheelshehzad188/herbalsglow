@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vases &amp; Planters &mdash; Nest &amp; Nook</title>
+<meta name="description" content="Hand-finished ceramic vases and planters in warm neutral tones.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="inner page-category">
+
+<!-- ============ SVG icon sprite ============ -->
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M1 6.5h11.5v9H1zM12.5 9.5h4.2l3.3 3v3h-7.5z"/><circle cx="6" cy="17.5" r="1.9"/><circle cx="16.5" cy="17.5" r="1.9"/><path d="M1 15.5h2.2M8 17.5h6.6M20 15.5h1.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.3 12.2l2.6 2.6 4.9-5.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M20.2 12a8.2 8.2 0 1 1-2.6-6"/><path d="M17.4 2.9v3.4h-3.4"/><path d="M12 7.6V12l2.9 1.9"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.2" y="5.6" width="19.6" height="12.8" rx="2.2"/><circle cx="12" cy="12" r="2.9"/><path d="M5.8 9.4v5.2M18.2 9.4v5.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.1"/><path d="M15.8 15.8L21 21"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.8" r="4.1"/><path d="M4.3 20.4c.6-4.1 3.9-6.4 7.7-6.4s7.1 2.3 7.7 6.4"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M1.6 2.6h3.1l2.6 11.6h10.5l2.3-8.2H6.1"/><circle cx="9.2" cy="19.4" r="1.7"/><circle cx="17.4" cy="19.4" r="1.7"/></symbol>
+  <symbol id="i-cart-solid" viewBox="0 0 24 24"><path d="M1.6 2.6h3.1l2.6 11.6h10.5l2.3-8.2H6.1"/><circle cx="9.2" cy="19.4" r="1.9"/><circle cx="17.4" cy="19.4" r="1.9"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9.1" r="6"/><circle cx="12" cy="9.1" r="2.4"/><path d="M8.1 14.2l-1.5 7 5.4-2.9 5.4 2.9-1.5-7"/></symbol>
+  <symbol id="i-vase" viewBox="0 0 24 24"><path d="M12 6.6c0-2 .9-3.6 2.6-4.4M12 6.6c0-1.8-1-3.1-2.6-3.6M12 6.6v2"/><path d="M7.6 8.6h8.8c0 2.1-1.5 3-1.5 5.2 0 2.6 1.9 3.3 1.9 5.4 0 1.5-1.3 2.4-4.8 2.4s-4.8-.9-4.8-2.4c0-2.1 1.9-2.8 1.9-5.4 0-2.2-1.5-3.1-1.5-5.2z"/><path d="M9.7 16.6h4.6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 2.6l8.7 4.4v10L12 21.4 3.3 17V7z"/><path d="M3.3 7L12 11.4 20.7 7M12 11.4v10"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M11.4 2.4H21v9.6L11.6 21.4a1.6 1.6 0 0 1-2.3 0L2.6 14.7a1.6 1.6 0 0 1 0-2.3z"/><circle cx="16.6" cy="7" r="1.6"/></symbol>
+  <symbol id="i-return" viewBox="0 0 24 24"><path d="M12 1.9l3 1.9 3.4-.6.9 3.3 2.8 2-1.7 3 1.7 3-2.8 2-.9 3.3-3.4-.6-3 1.9-3-1.9-3.4.6-.9-3.3-2.8-2 1.7-3-1.7-3 2.8-2 .9-3.3 3.4.6z"/><path d="M15.3 10.2A4 4 0 0 0 8.6 12"/><path d="M15.4 8.1v2.4H13"/><path d="M8.7 13.8A4 4 0 0 0 15.4 12"/><path d="M8.6 15.9v-2.4H11"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.2l8 3v6.2c0 5-3.4 8.9-8 10.4-4.6-1.5-8-5.4-8-10.4V5.2z"/><path d="M12 8.1l3.1 2.6v4.2H8.9v-4.2z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M21.3 16.9v2.9a1.9 1.9 0 0 1-2.1 1.9 19.1 19.1 0 0 1-8.3-3 18.8 18.8 0 0 1-5.8-5.8 19.1 19.1 0 0 1-3-8.4A1.9 1.9 0 0 1 4 2.4h2.9a1.9 1.9 0 0 1 1.9 1.6c.1 1 .3 1.9.7 2.8a1.9 1.9 0 0 1-.4 2L7.9 10a15 15 0 0 0 5.8 5.8l1.2-1.2a1.9 1.9 0 0 1 2-.4c.9.3 1.8.6 2.8.7a1.9 1.9 0 0 1 1.6 2z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.4" y="4.6" width="19.2" height="14.8" rx="2.2"/><path d="M2.8 6.4L12 13l9.2-6.6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10.2c0 6-8 12.2-8 12.2s-8-6.2-8-12.2a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+  <symbol id="i-mail-solid" viewBox="0 0 24 24"><rect x="2.4" y="4.6" width="19.2" height="14.8" rx="2.4"/><path d="M2.8 6.4L12 13l9.2-6.6"/></symbol>
+  <symbol id="i-facebook" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.4"/><circle cx="12" cy="12" r="4.4"/><circle cx="17.4" cy="6.6" r="1.2"/></symbol>
+  <symbol id="i-pinterest" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12c0 4.2 2.6 7.8 6.2 9.3-.1-.8-.2-2 0-2.9.2-.8 1.3-5.4 1.3-5.4s-.3-.6-.3-1.6c0-1.5.9-2.6 1.9-2.6.9 0 1.3.7 1.3 1.5 0 .9-.6 2.3-.9 3.6-.3 1.1.5 2 1.6 2 1.9 0 3.4-2 3.4-5 0-2.6-1.9-4.4-4.5-4.4-3.1 0-4.9 2.3-4.9 4.7 0 .9.3 1.9.8 2.4.1.1.1.2.1.3l-.3 1.2c0 .2-.2.2-.4.1-1.4-.7-2.2-2.7-2.2-4.3 0-3.5 2.5-6.7 7.3-6.7 3.8 0 6.8 2.7 6.8 6.4 0 3.8-2.4 6.9-5.7 6.9-1.1 0-2.2-.6-2.5-1.3l-.7 2.6c-.3 1-1 2.3-1.5 3 1.1.3 2.3.5 3.5.5 5.5 0 10-4.5 10-10S17.5 2 12 2z"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.6 2.6 0 0 0-1.8 1.8A27 27 0 0 0 2 12a27 27 0 0 0 .4 4.8 2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8A27 27 0 0 0 22 12a27 27 0 0 0-.4-4.8zM10 15.2V8.8l5.5 3.2z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3.5 12h16.4M14.2 6.1L20 12l-5.8 5.9"/></symbol>
+  <symbol id="i-sprig" viewBox="0 0 30 16"><path d="M1.6 13.4C7 12.2 12.8 9.8 18.4 6.5 21.9 4.5 25.3 3.1 28.4 2.5" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><g fill="currentColor" stroke="none"><ellipse cx="7" cy="9.3" rx="3.2" ry="1.75" transform="rotate(-26 7 9.3)"/><ellipse cx="13.5" cy="6.5" rx="3.2" ry="1.75" transform="rotate(-29 13.5 6.5)"/><ellipse cx="20.2" cy="3.8" rx="3.2" ry="1.75" transform="rotate(-25 20.2 3.8)"/><ellipse cx="6.1" cy="13.5" rx="3" ry="1.65" transform="rotate(25 6.1 13.5)"/><ellipse cx="12.7" cy="10.7" rx="3" ry="1.65" transform="rotate(21 12.7 10.7)"/><ellipse cx="19.3" cy="7.9" rx="3" ry="1.65" transform="rotate(25 19.3 7.9)"/></g></symbol>
+
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.7C7.4 17.6 2.6 14.1 2.6 9.5A5 5 0 0 1 12 6.9a5 5 0 0 1 9.4 2.6c0 4.6-4.8 8.1-9.4 11.2z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3.5 7h11M18.5 7h2M3.5 17h2M9.5 17h11"/><circle cx="16.5" cy="7" r="2.4"/><circle cx="7.5" cy="17" r="2.4"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 4.5L7.5 12 15 19.5"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 4.5L16.5 12 9 19.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.8 6.4h16.4M9.4 6.4V4.2h5.2v2.2M5.8 6.4l1 13.4h10.4l1-13.4M10 10.2v6M14 10.2v6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="7" height="7" rx="1.4"/><rect x="13.6" y="3.4" width="7" height="7" rx="1.4"/><rect x="3.4" y="13.6" width="7" height="7" rx="1.4"/><rect x="13.6" y="13.6" width="7" height="7" rx="1.4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="3.4" y="4.4" width="17.2" height="5.6" rx="1.4"/><rect x="3.4" y="14" width="17.2" height="5.6" rx="1.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.1"/><path d="M15.8 15.8L21 21M8 10.6h5.2M10.6 8v5.2"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21.4 2.6L10.8 13.2M21.4 2.6l-6.8 18.8-3.8-8.2-8.2-3.8z"/></symbol>
+  <symbol id="i-leaf-badge" viewBox="0 0 24 24"><path d="M4.5 19.5c0-7 5-12 15-12.6-.6 10-5.6 15-12.6 15"/><path d="M4.5 19.5C8 16 11 13.6 15.5 11.5"/></symbol>
+</svg>
+
+<!-- ============ Announcement bar ============ -->
+<div class="topbar">
+  <div class="container">
+    <ul class="topbar__list">
+      <li class="topbar__item"><svg class="icon"><use href="#i-truck"/></svg>Free Delivery on Orders Over PKR 3000</li>
+      <li class="topbar__item"><svg class="icon"><use href="#i-check"/></svg>Secure Packaging</li>
+      <li class="topbar__item"><svg class="icon"><use href="#i-clock"/></svg>7 Days Easy Returns</li>
+      <li class="topbar__item"><svg class="icon"><use href="#i-cash"/></svg>Cash on Delivery Available</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============ Header ============ -->
+<header class="header">
+  <div class="container header__inner">
+    <a class="logo" href="#" aria-label="Nest &amp; Nook — Home Decor">
+      <img class="logo__mark" src="images/logo/leaf.png" alt="" width="52" height="46">
+      <span class="logo__text">
+        <span class="logo__name">Nest &amp; Nook</span>
+        <span class="logo__tag">Home Decor</span>
+      </span>
+    </a>
+
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+
+    <nav class="nav" id="primary-nav" aria-label="Primary">
+      <ul class="nav__list">
+        <li><a class="nav__link" href="index.html">Home</a></li>
+        <li><a class="nav__link is-active" href="shop.html" aria-current="page">Shop</a></li>
+        <li><a class="nav__link" href="about.html">About Us</a></li>
+        <li><a class="nav__link" href="#">Blog</a></li>
+        <li><a class="nav__link" href="index.html#inspiration">Inspiration</a></li>
+        <li><a class="nav__link" href="contact.html">Contact Us</a></li>
+      </ul>
+    </nav>
+
+    <div class="header__actions">
+      <button class="icon-btn js-search-toggle" type="button" aria-label="Search" aria-expanded="false">
+        <svg class="icon icon--md"><use href="#i-search"/></svg>
+      </button>
+      <a class="icon-btn" href="#" aria-label="My account">
+        <svg class="icon icon--md"><use href="#i-user"/></svg>
+      </a>
+      <a class="icon-btn icon-btn--cart" href="cart.html" aria-label="Cart">
+        <svg class="icon icon--md"><use href="#i-cart"/></svg>
+        <span class="cart-badge js-cart-count">0</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="searchbar" id="searchbar" hidden>
+    <div class="container">
+      <form class="searchbar__form" role="search" onsubmit="return false">
+        <svg class="icon icon--md"><use href="#i-search"/></svg>
+        <input class="searchbar__input" type="search" placeholder="Search for vases, mirrors, candles…" aria-label="Search products">
+        <button class="btn btn--primary btn--sm" type="submit">Search</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="page-hero">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="index.html">Home</a><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></li><li><a href="shop.html">Shop</a><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></li><li aria-current="page">Vases &amp; Planters</li>
+        </ol>
+      </nav>
+      <h1 class="page-hero__title">Vases &amp; Planters</h1>
+    </div>
+  </section>
+
+  <section class="section category-intro">
+    <div class="container">
+      <div class="category-intro__inner">
+        <img class="category-intro__media" src="images/categories/vases-planters.jpg" alt="Ceramic vases and planters styled on a wooden shelf" width="300" height="219">
+        <div class="category-intro__body">
+          <p class="eyebrow">Category</p>
+          <h2>Shapes that hold the light</h2>
+          <p>Hand-finished stoneware, matte ceramics and gently textured planters in warm neutrals.
+             Each one is thrown, glazed and quality-checked before it reaches you &mdash; so no two are
+             precisely alike, and that is the point.</p>
+          <ul class="category-intro__meta">
+            <li><svg class="icon icon--sm"><use href="#i-leaf-badge"/></svg>Food-safe glazes</li>
+            <li><svg class="icon icon--sm"><use href="#i-box"/></svg>Double-boxed for transit</li>
+            <li><svg class="icon icon--sm"><use href="#i-return"/></svg>7-day easy returns</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section shop">
+    <div class="container shop__layout">
+    <aside class="filters" id="filters" aria-label="Product filters">
+      <div class="filters__head">
+        <h2>Filters</h2>
+        <button class="filters__close js-filters-close" type="button" aria-label="Close filters">
+          <svg class="icon icon--md"><use href="#i-close"/></svg>
+        </button>
+      </div>
+
+      <form class="filters__form" action="shop.html" method="get">
+        <fieldset class="filter-group">
+          <legend class="filter-group__title">Category</legend>
+          <ul class="filter-group__body">
+            <li><label class="check">
+              <input type="checkbox" name="category" value="wall">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Wall Decor</span><span class="check__count">2</span>
+            </label></li>
+            <li><label class="check">
+              <input type="checkbox" name="category" value="vases" checked>
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Vases &amp; Planters</span><span class="check__count">3</span>
+            </label></li>
+            <li><label class="check">
+              <input type="checkbox" name="category" value="candles">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Candle &amp; Holders</span><span class="check__count">2</span>
+            </label></li>
+            <li><label class="check">
+              <input type="checkbox" name="category" value="accents">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Home Accents</span><span class="check__count">2</span>
+            </label></li>
+            <li><label class="check">
+              <input type="checkbox" name="category" value="mirrors">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Mirrors</span><span class="check__count">1</span>
+            </label></li>
+            <li><label class="check">
+              <input type="checkbox" name="category" value="storage">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Storage &amp; Organizers</span><span class="check__count">2</span>
+            </label></li>
+          </ul>
+        </fieldset>
+
+        <fieldset class="filter-group">
+          <legend class="filter-group__title">Price</legend>
+          <div class="filter-group__body">
+            <div class="price-range">
+              <label><span class="visually-hidden">Minimum price</span>
+                <input type="number" name="min_price" value="1000" min="0" step="50" inputmode="numeric">
+              </label>
+              <span class="price-range__dash" aria-hidden="true">&ndash;</span>
+              <label><span class="visually-hidden">Maximum price</span>
+                <input type="number" name="max_price" value="5000" min="0" step="50" inputmode="numeric">
+              </label>
+            </div>
+            <div class="price-track" aria-hidden="true"><span class="price-track__fill"></span></div>
+            <p class="filter-note">Prices in PKR</p>
+          </div>
+        </fieldset>
+
+        <fieldset class="filter-group">
+          <legend class="filter-group__title">Colour</legend>
+          <ul class="filter-group__body swatches">
+            <li><label class="swatch">
+              <input type="checkbox" name="color" value="beige">
+              <span class="swatch__dot" style="--swatch: #e3d6c4"></span>
+              <span class="visually-hidden">Beige</span>
+            </label></li>
+            <li><label class="swatch">
+              <input type="checkbox" name="color" value="cream">
+              <span class="swatch__dot" style="--swatch: #f4efe6"></span>
+              <span class="visually-hidden">Cream</span>
+            </label></li>
+            <li><label class="swatch">
+              <input type="checkbox" name="color" value="olive">
+              <span class="swatch__dot" style="--swatch: #4e5438"></span>
+              <span class="visually-hidden">Olive</span>
+            </label></li>
+            <li><label class="swatch">
+              <input type="checkbox" name="color" value="terracotta">
+              <span class="swatch__dot" style="--swatch: #c1795a"></span>
+              <span class="visually-hidden">Terracotta</span>
+            </label></li>
+            <li><label class="swatch">
+              <input type="checkbox" name="color" value="charcoal">
+              <span class="swatch__dot" style="--swatch: #3a3733"></span>
+              <span class="visually-hidden">Charcoal</span>
+            </label></li>
+            <li><label class="swatch">
+              <input type="checkbox" name="color" value="brass">
+              <span class="swatch__dot" style="--swatch: #c9a227"></span>
+              <span class="visually-hidden">Brass</span>
+            </label></li>
+          </ul>
+        </fieldset>
+
+        <fieldset class="filter-group">
+          <legend class="filter-group__title">Material</legend>
+          <ul class="filter-group__body">
+            <li><label class="check">
+              <input type="checkbox" name="material" value="ceramic">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Ceramic</span>
+            </label></li>
+            <li><label class="check">
+              <input type="checkbox" name="material" value="jute-rattan">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Jute &amp; Rattan</span>
+            </label></li>
+            <li><label class="check">
+              <input type="checkbox" name="material" value="glass">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Glass</span>
+            </label></li>
+            <li><label class="check">
+              <input type="checkbox" name="material" value="metal-brass">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Metal &amp; Brass</span>
+            </label></li>
+            <li><label class="check">
+              <input type="checkbox" name="material" value="wood">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">Wood</span>
+            </label></li>
+          </ul>
+        </fieldset>
+
+        <fieldset class="filter-group">
+          <legend class="filter-group__title">Rating</legend>
+          <ul class="filter-group__body">
+            <li><label class="check">
+              <input type="radio" name="rating" value="5">
+              <span class="check__box check__box--radio"></span>
+              <span class="check__label"><span class="rating" aria-label="Rated 5 out of 5"><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg></span> &amp; up</span>
+            </label></li>
+            <li><label class="check">
+              <input type="radio" name="rating" value="4">
+              <span class="check__box check__box--radio"></span>
+              <span class="check__label"><span class="rating" aria-label="Rated 4 out of 5"><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg></span> &amp; up</span>
+            </label></li>
+            <li><label class="check">
+              <input type="radio" name="rating" value="3">
+              <span class="check__box check__box--radio"></span>
+              <span class="check__label"><span class="rating" aria-label="Rated 3 out of 5"><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg></span> &amp; up</span>
+            </label></li>
+          </ul>
+        </fieldset>
+
+        <fieldset class="filter-group">
+          <legend class="filter-group__title">Availability</legend>
+          <ul class="filter-group__body">
+            <li><label class="check">
+              <input type="checkbox" name="stock" value="in">
+              <span class="check__box"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">In stock only</span>
+            </label></li>
+          </ul>
+        </fieldset>
+
+        <div class="filters__actions">
+          <button class="btn btn--primary" type="submit">Apply Filters</button>
+          <button class="btn btn--ghost" type="reset">Clear all</button>
+        </div>
+      </form>
+    </aside>
+
+      <div class="shop__main">
+      <div class="toolbar">
+        <p class="toolbar__count">Showing <strong>6</strong> of <strong>18</strong> products</p>
+        <div class="toolbar__controls">
+          <button class="btn btn--ghost btn--filters js-filters-open" type="button" aria-controls="filters" aria-expanded="false">
+            <svg class="icon icon--sm"><use href="#i-sliders"/></svg>Filters
+          </button>
+          <label class="select">
+            <span class="visually-hidden">Sort products</span>
+            <select name="orderby">
+              <option>Sort by: Featured</option>
+              <option>Newest first</option>
+              <option>Price: low to high</option>
+              <option>Price: high to low</option>
+              <option>Top rated</option>
+            </select>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </label>
+          <div class="view-toggle" role="group" aria-label="Layout">
+            <button class="view-toggle__btn is-active js-view" type="button" data-view="grid" aria-pressed="true" aria-label="Grid view">
+              <svg class="icon icon--sm"><use href="#i-grid"/></svg>
+            </button>
+            <button class="view-toggle__btn js-view" type="button" data-view="list" aria-pressed="false" aria-label="List view">
+              <svg class="icon icon--sm"><use href="#i-list"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ul class="product-grid products--lg grid--shop" id="product-grid">
+        <li class="product-card" data-category="vases">
+          <div class="product-card__media">
+            <a href="product.html"><img src="images/products/ceramic-ring-vase.jpg" alt="Ceramic Ring Vase – Beige" loading="lazy" width="300" height="186"></a>
+            
+            <button class="wish-btn js-wish" type="button" aria-pressed="false" aria-label="Save Ceramic Ring Vase – Beige to wishlist">
+              <svg class="icon"><use href="#i-heart"/></svg>
+            </button>
+          </div>
+          <div class="product-card__body">
+            <p class="product-card__cat">Vases &amp; Planters</p>
+            <h3 class="product-card__name"><a href="product.html">Ceramic Ring Vase &ndash; Beige</a></h3>
+            <span class="rating" aria-label="Rated 5 out of 5"><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><span class="rating__count">(24)</span></span>
+            <p class="product-card__price">PKR 2,450</p>
+            <button class="btn btn--cart js-add-to-cart" type="button"><svg class="icon icon--cart"><use href="#i-cart-solid"/></svg>Add to Cart</button>
+          </div>
+        </li>
+        <li class="product-card" data-category="vases">
+          <div class="product-card__media">
+            <a href="product.html"><img src="images/products/artificial-olive.jpg" alt="Artificial Olive Plant" loading="lazy" width="300" height="186"></a>
+            <span class="badge badge--new">New</span>
+            <button class="wish-btn js-wish" type="button" aria-pressed="false" aria-label="Save Artificial Olive Plant to wishlist">
+              <svg class="icon"><use href="#i-heart"/></svg>
+            </button>
+          </div>
+          <div class="product-card__body">
+            <p class="product-card__cat">Vases &amp; Planters</p>
+            <h3 class="product-card__name"><a href="product.html">Artificial Olive Plant</a></h3>
+            <span class="rating" aria-label="Rated 5 out of 5"><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><span class="rating__count">(24)</span></span>
+            <p class="product-card__price">PKR 2,750</p>
+            <button class="btn btn--cart js-add-to-cart" type="button"><svg class="icon icon--cart"><use href="#i-cart-solid"/></svg>Add to Cart</button>
+          </div>
+        </li>
+        <li class="product-card" data-category="vases">
+          <div class="product-card__media">
+            <a href="product.html"><img src="images/products/ceramic-ring-vase.jpg" alt="Textured Vase Trio" loading="lazy" width="300" height="186"></a>
+            <span class="badge badge--sale">-17%</span>
+            <button class="wish-btn js-wish" type="button" aria-pressed="false" aria-label="Save Textured Vase Trio to wishlist">
+              <svg class="icon"><use href="#i-heart"/></svg>
+            </button>
+          </div>
+          <div class="product-card__body">
+            <p class="product-card__cat">Vases &amp; Planters</p>
+            <h3 class="product-card__name"><a href="product.html">Textured Vase Trio</a></h3>
+            <span class="rating" aria-label="Rated 5 out of 5"><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><span class="rating__count">(24)</span></span>
+            <p class="product-card__price">PKR 3,250 <s>PKR 3,900</s></p>
+            <button class="btn btn--cart js-add-to-cart" type="button"><svg class="icon icon--cart"><use href="#i-cart-solid"/></svg>Add to Cart</button>
+          </div>
+        </li>
+        <li class="product-card" data-category="accents">
+          <div class="product-card__media">
+            <a href="product.html"><img src="images/products/decorative-tray.jpg" alt="Decorative Tray – Gold" loading="lazy" width="300" height="186"></a>
+            
+            <button class="wish-btn js-wish" type="button" aria-pressed="false" aria-label="Save Decorative Tray – Gold to wishlist">
+              <svg class="icon"><use href="#i-heart"/></svg>
+            </button>
+          </div>
+          <div class="product-card__body">
+            <p class="product-card__cat">Home Accents</p>
+            <h3 class="product-card__name"><a href="product.html">Decorative Tray &ndash; Gold</a></h3>
+            <span class="rating" aria-label="Rated 5 out of 5"><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><span class="rating__count">(24)</span></span>
+            <p class="product-card__price">PKR 2,150</p>
+            <button class="btn btn--cart js-add-to-cart" type="button"><svg class="icon icon--cart"><use href="#i-cart-solid"/></svg>Add to Cart</button>
+          </div>
+        </li>
+        <li class="product-card" data-category="storage">
+          <div class="product-card__media">
+            <a href="product.html"><img src="images/products/woven-basket.jpg" alt="Woven Storage Basket" loading="lazy" width="300" height="186"></a>
+            
+            <button class="wish-btn js-wish" type="button" aria-pressed="false" aria-label="Save Woven Storage Basket to wishlist">
+              <svg class="icon"><use href="#i-heart"/></svg>
+            </button>
+          </div>
+          <div class="product-card__body">
+            <p class="product-card__cat">Storage &amp; Organizers</p>
+            <h3 class="product-card__name"><a href="product.html">Woven Storage Basket</a></h3>
+            <span class="rating" aria-label="Rated 5 out of 5"><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><span class="rating__count">(24)</span></span>
+            <p class="product-card__price">PKR 1,950</p>
+            <button class="btn btn--cart js-add-to-cart" type="button"><svg class="icon icon--cart"><use href="#i-cart-solid"/></svg>Add to Cart</button>
+          </div>
+        </li>
+        <li class="product-card" data-category="accents">
+          <div class="product-card__media">
+            <a href="product.html"><img src="images/products/decorative-tray.jpg" alt="Brass Pedestal Bowl" loading="lazy" width="300" height="186"></a>
+            
+            <button class="wish-btn js-wish" type="button" aria-pressed="false" aria-label="Save Brass Pedestal Bowl to wishlist">
+              <svg class="icon"><use href="#i-heart"/></svg>
+            </button>
+          </div>
+          <div class="product-card__body">
+            <p class="product-card__cat">Home Accents</p>
+            <h3 class="product-card__name"><a href="product.html">Brass Pedestal Bowl</a></h3>
+            <span class="rating" aria-label="Rated 5 out of 5"><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><span class="rating__count">(24)</span></span>
+            <p class="product-card__price">PKR 1,750</p>
+            <button class="btn btn--cart js-add-to-cart" type="button"><svg class="icon icon--cart"><use href="#i-cart-solid"/></svg>Add to Cart</button>
+          </div>
+        </li>
+      </ul>
+
+      <nav class="pagination" aria-label="Products">
+        <span class="pagination__link is-disabled" aria-disabled="true"><svg class="icon icon--sm"><use href="#i-chevron-left"/></svg><span class="visually-hidden">Previous</span></span>
+        <a class="pagination__link is-current" href="#" aria-current="page">1</a>
+        <a class="pagination__link" href="#">2</a>
+        <a class="pagination__link" href="#">3</a>
+        <span class="pagination__gap" aria-hidden="true">&hellip;</span>
+        <a class="pagination__link" href="#">7</a>
+        <a class="pagination__link" href="#"><svg class="icon icon--sm"><use href="#i-chevron-right"/></svg><span class="visually-hidden">Next</span></a>
+      </nav>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">
+        <svg class="section-title__sprig" aria-hidden="true"><use href="#i-sprig"/></svg>
+        Browse Other Categories
+        <svg class="section-title__sprig section-title__sprig--flip" aria-hidden="true"><use href="#i-sprig"/></svg>
+      </h2>
+      <ul class="grid grid--6 category-grid">
+        <li><a class="category-card" href="category.html">
+          <span class="category-card__media"><img src="images/categories/wall-decor.jpg" alt="Framed botanical prints" loading="lazy" width="144" height="105"></span>
+          <span class="category-card__body"><span class="category-card__name">Wall Decor</span><span class="link-arrow">Shop Now <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></span></span>
+        </a></li>
+        <li><a class="category-card" href="category.html">
+          <span class="category-card__media"><img src="images/categories/candle-holders.jpg" alt="Glass and brass lantern" loading="lazy" width="144" height="105"></span>
+          <span class="category-card__body"><span class="category-card__name">Candle &amp; Holders</span><span class="link-arrow">Shop Now <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></span></span>
+        </a></li>
+        <li><a class="category-card" href="category.html">
+          <span class="category-card__media"><img src="images/categories/home-accents.jpg" alt="Sculptural knot ornament" loading="lazy" width="144" height="105"></span>
+          <span class="category-card__body"><span class="category-card__name">Home Accents</span><span class="link-arrow">Shop Now <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></span></span>
+        </a></li>
+        <li><a class="category-card" href="category.html">
+          <span class="category-card__media"><img src="images/categories/mirrors.jpg" alt="Round brass framed mirror" loading="lazy" width="144" height="105"></span>
+          <span class="category-card__body"><span class="category-card__name">Mirrors</span><span class="link-arrow">Shop Now <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></span></span>
+        </a></li>
+        <li><a class="category-card" href="category.html">
+          <span class="category-card__media"><img src="images/categories/storage.jpg" alt="Handwoven jute basket" loading="lazy" width="144" height="105"></span>
+          <span class="category-card__body"><span class="category-card__name">Storage &amp; Organizers</span><span class="link-arrow">Shop Now <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></span></span>
+        </a></li>
+        <li><a class="category-card" href="shop.html">
+          <span class="category-card__media"><img src="images/categories/vases-planters.jpg" alt="Ceramic vases" loading="lazy" width="144" height="105"></span>
+          <span class="category-card__body"><span class="category-card__name">View All</span><span class="link-arrow">Shop Now <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></span></span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<!-- ============ Footer ============ -->
+<footer class="footer">
+  <div class="container footer__inner">
+    <div class="footer__col footer__newsletter">
+      <div class="newsletter__head">
+        <span class="newsletter__icon"><svg class="icon icon--md"><use href="#i-mail-solid"/></svg></span>
+        <h2 class="newsletter__title">Stay Updated!</h2>
+      </div>
+      <p class="newsletter__text">Subscribe to get special offers, new arrivals and decor inspiration.</p>
+      <ul class="social">
+        <li><a href="#" aria-label="Facebook"><svg class="icon icon--md"><use href="#i-facebook"/></svg></a></li>
+        <li><a href="#" aria-label="Instagram"><svg class="icon icon--md"><use href="#i-instagram"/></svg></a></li>
+        <li><a href="#" aria-label="Pinterest"><svg class="icon icon--md"><use href="#i-pinterest"/></svg></a></li>
+        <li><a href="#" aria-label="YouTube"><svg class="icon icon--md"><use href="#i-youtube"/></svg></a></li>
+      </ul>
+    </div>
+
+    <nav class="footer__col" aria-labelledby="f-quick">
+      <h2 class="footer__title" id="f-quick">Quick Links</h2>
+      <ul class="footer__links">
+        <li><a href="index.html">Home</a></li><li><a href="shop.html">Shop</a></li><li><a href="about.html">About Us</a></li>
+        <li><a href="#">Blog</a></li><li><a href="index.html#inspiration">Inspiration</a></li><li><a href="contact.html">Contact Us</a></li>
+      </ul>
+    </nav>
+
+    <nav class="footer__col" aria-labelledby="f-service">
+      <h2 class="footer__title" id="f-service">Customer Service</h2>
+      <ul class="footer__links">
+        <li><a href="wishlist.html">My Wishlist</a></li><li><a href="#">Order Tracking</a></li><li><a href="#">Shipping &amp; Delivery</a></li>
+        <li><a href="#">Returns &amp; Refunds</a></li><li><a href="contact.html#faq">FAQs</a></li>
+      </ul>
+    </nav>
+
+    <div class="footer__col">
+      <h2 class="footer__title">Contact Us</h2>
+      <ul class="footer__contact">
+        <li><svg class="icon icon--sm"><use href="#i-phone"/></svg><a href="tel:+923001234567">+92 300 1234567</a></li>
+        <li><svg class="icon icon--sm"><use href="#i-mail"/></svg><a href="mailto:info@nestnookdecor.pk">info@nestnookdecor.pk</a></li>
+        <li><svg class="icon icon--sm"><use href="#i-pin"/></svg><span>Lahore, Pakistan</span></li>
+      </ul>
+    </div>
+
+    <div class="footer__col footer__payments">
+      <h2 class="footer__title">We Accept</h2>
+      <ul class="payments">
+        <li><img src="images/icons/visa.jpg" alt="Visa" loading="lazy" width="37" height="26"></li>
+        <li><img src="images/icons/mastercard.jpg" alt="Mastercard" loading="lazy" width="37" height="26"></li>
+        <li><img src="images/icons/jazzcash.jpg" alt="JazzCash" loading="lazy" width="37" height="26"></li>
+      </ul>
+    </div>
+  </div>
+
+  <img class="footer__plant" src="images/backgrounds/plant.png" alt="" aria-hidden="true" width="122" height="180">
+
+  <div class="copyright">
+    <p>&copy; 2024 Nest &amp; Nook Home Decor. All Rights Reserved.</p>
+  </div>
+</footer>
+
+<script src="js/script.js"></script>
+</body>
+</html>

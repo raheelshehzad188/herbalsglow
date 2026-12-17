@@ -14,6 +14,7 @@ class Admin extends Model
     protected $fillable = [
         'name',
         'email',
+        'avatar',
         'password',
         'role',
         'store_id',

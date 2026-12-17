@@ -6,57 +6,71 @@
 @section('order1','active')
 
 @section('content')
+@php
+    $fulfillmentLabel = function ($order) {
+        $d = isset($order->dstatus) ? (int) $order->dstatus : (int) ($order->status ?? 0);
+        if ($d === 1) return ['Completed', 'is-active'];
+        if ($d === 2) return ['Delivered', 'is-active'];
+        if ($d === 3) return ['Canceled', 'is-paused'];
+        if ($d === 4) return ['Dispatched', 'is-active'];
+        return ['Unfulfilled', 'is-draft'];
+    };
+@endphp
 <div class="wrapper wrapper-content animated fadeInRight">
     <div class="sa-page-head">
         <div>
             <h2 class="sa-h2">Orders</h2>
-            <p class="sa-muted">Orders for this store.</p>
+            <p class="sa-muted">Open orders for this store. Click an order to add tracking and update fulfillment.</p>
         </div>
     </div>
 
     <div class="sa-card" style="padding:0;overflow:hidden;">
-        <form method="POST" action="{{route('admins.delete_order')}}" style="padding:14px 14px 0;">
+        <form method="POST" action="{{ route('admins.delete_order') }}">
             @csrf
-            <button type="submit" class="sa-btn sa-btn-danger"><i class="fa fa-times"></i> Delete selected</button>
+            <div style="padding:14px 14px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button type="submit" class="sa-btn sa-btn-danger"><i class="fa fa-times"></i> Delete selected</button>
+                <span class="sa-muted">{{ count($orders) }} open order{{ count($orders) === 1 ? '' : 's' }}</span>
+            </div>
             <div class="table-responsive" style="margin-top:12px;">
                 <table class="sa-table dataTables-example">
                     <thead>
                     <tr>
-                        <th><input type="checkbox" id="select_all"></th>
-                        <th>#</th>
+                        <th style="width:36px"><input type="checkbox" id="select_all"></th>
+                        <th>Order</th>
+                        <th>Date</th>
                         <th>Customer</th>
-                        <th>Status</th>
+                        <th>Fulfillment</th>
                         <th>Total</th>
                         <th></th>
                     </tr>
                     </thead>
                     <tbody>
-                    @php $no = 1; @endphp
-                    @foreach($orders as $product)
+                    @forelse($orders as $order)
+                        @php [$label, $badge] = $fulfillmentLabel($order); @endphp
                         <tr>
-                            <td><input type="checkbox" class="emp_checkbox" value="{{$product->id}}" name="id[]"></td>
-                            <td>{{$no++}}</td>
-                            <td><strong>{{$product->customer_name}}</strong></td>
+                            <td><input type="checkbox" class="emp_checkbox" value="{{ $order->id }}" name="id[]"></td>
                             <td>
-                                @if($product->dstatus == 0)
-                                    <span class="sa-badge is-draft">Pending</span>
-                                @elseif($product->dstatus == 1)
-                                    <span class="sa-badge">Completed</span>
-                                @elseif($product->dstatus == 2)
-                                    <span class="sa-badge">Delivered</span>
-                                @elseif($product->dstatus == 3)
-                                    <span class="sa-badge is-paused">Canceled</span>
-                                @elseif($product->dstatus == 4)
-                                    <span class="sa-badge">Dispatched</span>
-                                @endif
+                                <a href="{{ url('admin/order-detail/'.$order->id) }}" style="font-weight:700;color:inherit;">
+                                    #{{ $order->order_no ?: $order->id }}
+                                </a>
                             </td>
-                            <td>Rs {{$product->amount}}</td>
+                            <td>{{ $order->created_at ? \Carbon\Carbon::parse($order->created_at)->format('M j, Y g:i A') : '—' }}</td>
+                            <td>
+                                <strong>{{ $order->customer_name }}</strong>
+                                <div class="sa-muted" style="font-size:12px;">{{ $order->phone }}</div>
+                            </td>
+                            <td><span class="sa-badge {{ $badge }}">{{ $label }}</span></td>
+                            <td>Rs {{ number_format((float) $order->amount, 0) }}</td>
                             <td style="white-space:nowrap;">
-                                <a href="{{ url('admin/order-detail/'.$product->id) }}" target="_blank" class="sa-btn sa-btn-secondary">View</a>
-                                <a data-href="{{route('admins.order_delete',['id'=>$product->id])}}" class="sa-btn sa-btn-danger delete_record" href="javascript:void(0)">Delete</a>
+                                <a href="{{ url('admin/order-detail/'.$order->id) }}" class="sa-btn sa-btn-secondary">View</a>
+                                <a data-href="{{ route('admins.order_delete', ['id' => $order->id]) }}" class="sa-btn sa-btn-danger delete_record" href="javascript:void(0)">Delete</a>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="7" style="padding:28px;text-align:center;" class="sa-muted">No open orders yet.</td>
+                        </tr>
+                    @endforelse
                     </tbody>
                 </table>
             </div>

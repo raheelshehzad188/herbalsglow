@@ -10,7 +10,7 @@
     <div class="sa-page-head">
         <div>
             <h2 class="sa-h2">Brands</h2>
-            <p class="sa-muted">Brand list for this store.</p>
+            <p class="sa-muted">All active brands show in Shop by Brand on the homepage. Logo is recommended (name shows if missing). Each brand links to its page.</p>
         </div>
     </div>
 
@@ -18,11 +18,12 @@
         <h3>{{ isset($edit->id) ? 'Edit brand' : 'Add brand' }}</h3>
         <form role="form" autocomplete="off" method="post" enctype="multipart/form-data">
             @csrf
+            <input type="hidden" name="hidden_id" value="{{ old('hidden_id', isset($edit->id) ? $edit->id : 0) }}">
             <div class="row">
                 <div class="col-md-6">
                     <div class="sa-field">
                         <label>Brand name</label>
-                        <input type="text" required name="name" value="{{isset($edit->name) ? $edit->name : ""}}" class="form-control">
+                        <input type="text" required name="name" value="{{ old('name', isset($edit->name) ? $edit->name : '') }}" class="form-control">
                     </div>
                     <div class="sa-field">
                         <label>SEO title</label>
@@ -43,6 +44,16 @@
                         <textarea class="form-control" name="s_schema" rows="3">{{ isset($edit->s_schema) ? $edit->s_schema : '' }}</textarea>
                     </div>
                     <div class="sa-field">
+                        <label>Logo</label>
+                        @if(!empty($edit->image))
+                            <div style="margin-bottom:8px">
+                                <img src="{{ storefront_img($edit->image) }}" alt="" style="max-width:160px;max-height:80px;object-fit:contain;background:#fff;border:1px solid #eee;border-radius:8px;padding:6px">
+                            </div>
+                        @endif
+                        <input type="file" name="image_one" accept="image/*" class="form-control">
+                        <small class="sa-muted">Shown on the homepage Shop by Brand row. JPG, PNG, WEBP or SVG.</small>
+                    </div>
+                    <div class="sa-field">
                         <label>Status</label>
                         <select name="status" class="form-control" required>
                             <option value="1" <?= (isset($edit->status) && $edit->status == 1)?'selected':''; ?>>Active</option>
@@ -54,9 +65,6 @@
             @error('name')
             <span class="help-block m-b-none text-danger">{{$message}}</span>
             @enderror
-            @if(isset($edit->id))
-            <input type="hidden" name="hidden_id" value="{{$edit->id}}">
-            @endif
             <button class="sa-btn sa-btn-primary" type="submit">Save brand</button>
             @if(isset($edit->id))
             <a href="{{ route('admins.brand') }}" class="sa-btn sa-btn-secondary">Cancel</a>
@@ -71,6 +79,7 @@
                 <tr>
                     <th>#</th>
                     <th>Brand</th>
+                    <th>Logo</th>
                     <th>Created</th>
                     <th></th>
                 </tr>
@@ -81,6 +90,13 @@
                     <tr>
                         <td>{{$sr++}}</td>
                         <td><strong>{{$item->name}}</strong></td>
+                        <td>
+                            @if(!empty($item->image))
+                                <img src="{{ storefront_img($item->image) }}" alt="" style="height:36px;max-width:88px;object-fit:contain">
+                            @else
+                                <span class="sa-muted">No logo</span>
+                            @endif
+                        </td>
                         <td>{{\Carbon\Carbon::parse($item->created_at)->diffForHumans()}}</td>
                         <td style="white-space:nowrap;">
                             <a href="{{route('admins.brand')}}/{{$item->id}}" class="sa-btn sa-btn-secondary">Edit</a>

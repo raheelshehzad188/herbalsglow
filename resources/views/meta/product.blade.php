@@ -5,7 +5,7 @@
     $title = !empty($meta->title) ? $meta->title : ($productRow->product_name ?? '');
     $description = !empty($meta->description) ? $meta->description : strip_tags((string) ($productRow->short_discriiption ?? ''));
     $keywords = !empty($meta->keywords) ? $meta->keywords : str_replace('-', ' ', (string) ($productRow->tags ?? ''));
-    $canonical = seo_canonical(isset($meta->url) ? $meta->url : url('/product/' . ($productRow->slug ?? '')));
+    $canonical = seo_canonical(isset($meta->url) ? $meta->url : ($productRow ? product_url($productRow) : url('/')));
     $image = img_url($productRow->image_one ?? '');
 @endphp
 <title>{{ $title }}</title>

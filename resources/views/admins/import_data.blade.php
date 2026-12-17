@@ -21,6 +21,11 @@
     $tickUrl = $isWoo ? url('/admin/import-data/woocommerce/tick') : url('/admin/import-data/tick');
     $cancelUrl = $isWoo ? url('/admin/import-data/woocommerce/cancel') : url('/admin/import-data/cancel');
     $failedUrl = $isWoo ? url('/admin/import-data/woocommerce/failed') : url('/admin/import-data/failed');
+    $reviewsOnlyUrl = url('/admin/import-data/reviews-only');
+    $blogsOnlyUrl = url('/admin/import-data/blogs-only');
+    $categoriesOnlyUrl = url('/admin/import-data/categories-only');
+    $brandsOnlyUrl = url('/admin/import-data/brands-only');
+    $pagesOnlyUrl = url('/admin/import-data/pages-only');
     $storeLabel = '';
     $storeHost = '';
     if ($connection) {
@@ -34,7 +39,7 @@
     if ($job && $job->status === 'completed' && request('step') !== 'select') { $step = request('step', 'done'); }
     $cfg = $job ? $job->config() : [];
     $opt = $cfg['options'] ?? [];
-    $sel = $cfg['types'] ?? ['products','collections','brands','images','variants','inventory'];
+    $sel = $cfg['types'] ?? ['products','collections','brands','images','variants','inventory','seo','reviews'];
     $map = $cfg['mapping'] ?? $mapping;
     $preview = $job ? $job->preview() : [];
     $counts = $job ? $job->counts() : [];
@@ -46,6 +51,18 @@
     <div class="imp-source-tabs">
         <a class="{{ !$isWoo ? 'on' : '' }}" href="{{ url('/admin/import-data?source=shopify') }}">Shopify</a>
         <a class="{{ $isWoo ? 'on' : '' }}" href="{{ url('/admin/import-data?source=woocommerce') }}">WooCommerce</a>
+    </div>
+
+    <div class="sa-card">
+        <h3>What this import writes</h3>
+        <p class="sa-muted">Shopify handle / Woo slug → ShopUS product URL. SEO title/description/keywords → <code>products_to_meta</code>. Reviews → <code>rating</code>. Blogs → <code>posts</code> + <code>post_categories</code> (Shopify handle kept as slug). Judge.me reviews are scraped from the public widget API for every product when <strong>Product reviews</strong> is checked.</p>
+        <ul class="sa-muted" style="margin:8px 0 0 18px">
+            <li>Products: name, slug, description, tags, SKU, prices, stock, images, variants, vendor/brand, collections/categories</li>
+            <li>Blogs: Shopify blog → category, article → <code>/blogs/{blog-handle}/{article-handle}</code> (same as Shopify)</li>
+            <li>Pages: Shopify Online Store pages → <code>pages</code> table; URLs follow <strong>Permalink settings</strong> (<code>/pages/{handle}</code> by default)</li>
+            <li>SEO: Shopify <code>seo.title</code> / <code>seo.description</code> (or Yoast/Rank Math on Woo)</li>
+            <li>Reviews: Shopify metaobjects + metafields, then Judge.me widget scrape per product; Woo <code>/products/reviews</code></li>
+        </ul>
     </div>
 
     <div class="sa-card imp-hero">
@@ -69,11 +86,72 @@
                     @csrf
                     <button class="sa-btn sa-btn-primary" type="submit" id="fetchBtn">Fetch products</button>
                 </form>
+                @if(!$isWoo)
+                <form method="post" action="{{ $reviewsOnlyUrl }}" style="display:inline;" onsubmit="return confirm('Import reviews only? Existing products will not be changed.');">
+                    @csrf
+                    <button class="sa-btn sa-btn-secondary" type="submit">Import reviews only</button>
+                </form>
+                <button class="sa-btn sa-btn-secondary" type="button" id="importBlogsBtn">Import blogs</button>
+                <button class="sa-btn sa-btn-secondary" type="button" id="importPagesBtn">Import pages</button>
+                <button class="sa-btn sa-btn-secondary" type="button" id="importCategoriesBtn">Import collections</button>
+                <button class="sa-btn sa-btn-secondary" type="button" id="importBrandsBtn">Import brands</button>
+                @endif
                 <form method="post" action="{{ $disconnectUrl }}" style="display:inline;">
                     @csrf
                     <button class="sa-btn sa-btn-danger" type="submit">Disconnect {{ $sourceName }}</button>
                 </form>
             </div>
+            @if(!$isWoo)
+            <div id="ajaxBlogsImport" style="display:none;margin-top:18px;">
+                <h4 id="ajaxBlogsTitle">Importing blogs…</h4>
+                <div class="imp-bar"><span id="ajaxBlogsFill" style="width:0%"></span></div>
+                <p id="ajaxBlogsPct">0%</p>
+                <ul class="imp-progress" id="ajaxBlogsCounts"></ul>
+                <p class="sa-muted" id="ajaxBlogsStage"></p>
+                <p id="ajaxBlogsError" class="sa-muted" style="display:none;color:#d72c0d;"></p>
+                <div class="imp-actions" style="margin-top:10px;">
+                    <button class="sa-btn sa-btn-danger" type="button" id="cancelBlogsBtn" style="display:none;">Cancel</button>
+                    <a class="sa-btn sa-btn-primary" id="ajaxBlogsDoneLink" href="{{ url('/admin/blog') }}" style="display:none;">View blogs</a>
+                </div>
+            </div>
+            <div id="ajaxPagesImport" style="display:none;margin-top:18px;">
+                <h4 id="ajaxPagesTitle">Importing pages…</h4>
+                <div class="imp-bar"><span id="ajaxPagesFill" style="width:0%"></span></div>
+                <p id="ajaxPagesPct">0%</p>
+                <ul class="imp-progress" id="ajaxPagesCounts"></ul>
+                <p class="sa-muted" id="ajaxPagesStage"></p>
+                <p id="ajaxPagesError" class="sa-muted" style="display:none;color:#d72c0d;"></p>
+                <div class="imp-actions" style="margin-top:10px;">
+                    <button class="sa-btn sa-btn-danger" type="button" id="cancelPagesBtn" style="display:none;">Cancel</button>
+                    <a class="sa-btn sa-btn-primary" id="ajaxPagesDoneLink" href="{{ url('/admin/pages') }}" style="display:none;">View pages</a>
+                </div>
+            </div>
+            <div id="ajaxCategoriesImport" style="display:none;margin-top:18px;">
+                <h4 id="ajaxCategoriesTitle">Importing collections…</h4>
+                <div class="imp-bar"><span id="ajaxCategoriesFill" style="width:0%"></span></div>
+                <p id="ajaxCategoriesPct">0%</p>
+                <ul class="imp-progress" id="ajaxCategoriesCounts"></ul>
+                <p class="sa-muted" id="ajaxCategoriesStage"></p>
+                <p id="ajaxCategoriesError" class="sa-muted" style="display:none;color:#d72c0d;"></p>
+                <div class="imp-actions" style="margin-top:10px;">
+                    <button class="sa-btn sa-btn-danger" type="button" id="cancelCategoriesBtn" style="display:none;">Cancel</button>
+                    <a class="sa-btn sa-btn-primary" id="ajaxCategoriesDoneLink" href="{{ url('/admin/category') }}" style="display:none;">View categories</a>
+                    <a class="sa-btn sa-btn-secondary" href="{{ url('/collections') }}" target="_blank" style="display:none;" id="ajaxCollectionsFrontLink">View /collections</a>
+                </div>
+            </div>
+            <div id="ajaxBrandsImport" style="display:none;margin-top:18px;">
+                <h4 id="ajaxBrandsTitle">Importing brands…</h4>
+                <div class="imp-bar"><span id="ajaxBrandsFill" style="width:0%"></span></div>
+                <p id="ajaxBrandsPct">0%</p>
+                <ul class="imp-progress" id="ajaxBrandsCounts"></ul>
+                <p class="sa-muted" id="ajaxBrandsStage"></p>
+                <p id="ajaxBrandsError" class="sa-muted" style="display:none;color:#d72c0d;"></p>
+                <div class="imp-actions" style="margin-top:10px;">
+                    <button class="sa-btn sa-btn-danger" type="button" id="cancelBrandsBtn" style="display:none;">Cancel</button>
+                    <a class="sa-btn sa-btn-primary" id="ajaxBrandsDoneLink" href="{{ url('/admin/brand') }}" style="display:none;">View brands</a>
+                </div>
+            </div>
+            @endif
         @endif
     </div>
 
@@ -98,12 +176,12 @@
                 <div class="sa-field">
                     <label>Consumer key</label>
                     <input name="consumer_key" value="{{ old('consumer_key') }}" autocomplete="off" required>
-                </div>
+            </div>
                 <div class="sa-field">
                     <label>Consumer secret</label>
                     <input type="password" name="consumer_secret" autocomplete="new-password" required>
                     <small>Stored encrypted for this ShopUS store only. It is never shown again.</small>
-                </div>
+        </div>
                 <button class="sa-btn sa-btn-primary" type="submit" id="connectBtn">Connect WooCommerce</button>
             </form>
         @else
@@ -112,7 +190,7 @@
             <ol class="imp-howto">
                 <li>Open <a href="https://dev.shopify.com/dashboard" target="_blank" rel="noopener">Shopify Dev Dashboard</a> and create (or open) your app.</li>
                 <li>Create an app version and enable <strong>Client credentials</strong> grant.</li>
-                <li>Admin API scopes: <code>read_products</code>. Add an inventory read scope only if you need stock import.</li>
+                <li>Admin API scopes: <code>read_products</code>. Add <code>read_content</code> for blog import. Add an inventory read scope only if you need stock import.</li>
                 <li>Install / release the version onto the Shopify store in the same organization.</li>
                 <li>Copy <strong>Client ID</strong> and <strong>Client secret</strong> from the app settings.</li>
                 <li>Store URL example: <code>zenmart.myshopify.com</code></li>
@@ -136,7 +214,7 @@
                 <button class="sa-btn sa-btn-primary" type="submit" id="connectBtn">Connect Shopify</button>
             </form>
         @endif
-    </div>
+        </div>
     @endif
 
     @if($imports->count())
@@ -174,7 +252,7 @@
             @csrf
             <div class="sa-card">
                 <h3>Select data</h3>
-                <p class="sa-muted">Customers are not imported. Orders are optional.</p>
+                <p class="sa-muted">Customers are not imported. Orders are optional. Use <strong>Import pages</strong> / <strong>Import categories</strong> / <strong>Import blogs</strong> / <strong>Import reviews only</strong> above for quick syncs. Shopify blog &amp; pages import needs the <code>read_content</code> (or <code>read_online_store_pages</code>) scope.</p>
                 <label class="sa-check"><input type="checkbox" id="selectAll"> Select all</label>
                 <div class="imp-checks">
                     @foreach($types as $key => $label)
@@ -350,19 +428,21 @@ $.ajaxSetup({
     'Accept': 'application/json'
   }
 });
-function countLine(c, k){
+function countLine(c, k, label){
   if (!c[k]) return '';
   var tot = c[k].total || 0;
   var n = (c[k].imported||0)+(c[k].updated||0)+(c[k].done||0)+(c[k].skipped||0);
-  return '<li>'+k.charAt(0).toUpperCase()+k.slice(1)+' '+n+(tot?(' / '+tot):'')+'</li>';
+  var name = label || (k.charAt(0).toUpperCase()+k.slice(1).replace(/_/g,' '));
+  return '<li>'+name+' '+n+(tot?(' / '+tot):'')+'</li>';
 }
 function renderProgress(d){
   $('#impFill').css('width', (d.percent||0)+'%');
   $('#impPct').text((d.percent||0)+'%');
   var html = '';
   var c = d.counts || {};
-  ['products','categories','brands','images','variants','inventory','orders'].forEach(function(k){
-    html += countLine(c, k);
+  var labels = {blog_categories:'Blog categories', blogs:'Blog posts'};
+  ['products','categories','brands','images','variants','inventory','seo','reviews','blog_categories','blogs','orders'].forEach(function(k){
+    html += countLine(c, k, labels[k]);
   });
   $('#impList').html(html || '<li>Starting…</li>');
   if (d.status === 'completed') { window.location = '{{ $stepUrl('done') }}'; }
@@ -379,6 +459,293 @@ function pollTick(){
     .fail(function(){ setTimeout(pollTick, 2000); });
 }
 pollTick();
+@endif
+@if(!$isWoo && $connected)
+(function(){
+  var importing = false;
+  var cancelled = false;
+  var labels = {blog_categories:'Blog categories', blogs:'Blog posts'};
+  function paintBlogs(d){
+    $('#ajaxBlogsFill').css('width', (d.percent||0)+'%');
+    $('#ajaxBlogsPct').text((d.percent||0)+'%');
+    var html = '';
+    var c = d.counts || {};
+    ['blog_categories','blogs'].forEach(function(k){ html += countLine(c, k, labels[k]); });
+    $('#ajaxBlogsCounts').html(html || '<li>Starting…</li>');
+    if (d.stage) $('#ajaxBlogsStage').text('Stage: '+d.stage);
+  }
+  function tickBlogs(){
+    if (cancelled) return;
+    $.post('{{ $tickUrl }}')
+      .done(function(d){
+        paintBlogs(d);
+        if (d.status === 'completed') {
+          importing = false;
+          $('#ajaxBlogsTitle').text('Blogs imported ✓');
+          $('#cancelBlogsBtn').hide();
+          $('#ajaxBlogsDoneLink').show();
+          $('#importBlogsBtn').prop('disabled', false).text('Import blogs');
+          return;
+        }
+        if (d.status === 'cancelled' || d.status === 'failed') {
+          importing = false;
+          $('#cancelBlogsBtn').hide();
+          $('#importBlogsBtn').prop('disabled', false).text('Import blogs');
+          $('#ajaxBlogsError').text(d.status === 'cancelled' ? 'Blog import cancelled.' : (d.error || 'Blog import failed.')).show();
+          return;
+        }
+        tickBlogs();
+      })
+      .fail(function(){ setTimeout(tickBlogs, 2000); });
+  }
+  $('#importBlogsBtn').on('click', function(){
+    if (importing) return;
+    if (!confirm('Import blogs & articles from Shopify? Products will not be changed.')) return;
+    importing = true;
+    cancelled = false;
+    $('#ajaxBlogsError').hide();
+    $('#ajaxBlogsDoneLink').hide();
+    $('#ajaxBlogsImport').show();
+    $('#ajaxBlogsTitle').text('Importing blogs…');
+    $('#importBlogsBtn').prop('disabled', true).text('Importing blogs…');
+    $('#cancelBlogsBtn').show();
+    $.post('{{ $blogsOnlyUrl }}')
+      .done(function(d){
+        paintBlogs(d);
+        tickBlogs();
+      })
+      .fail(function(xhr){
+        importing = false;
+        $('#importBlogsBtn').prop('disabled', false).text('Import blogs');
+        $('#cancelBlogsBtn').hide();
+        var msg = (xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || 'Could not start blog import. Ensure Shopify app has read_content scope.';
+        $('#ajaxBlogsImport').show();
+        $('#ajaxBlogsError').text(msg).show();
+      });
+  });
+  $('#cancelBlogsBtn').on('click', function(){
+    cancelled = true;
+    $.post('{{ $cancelUrl }}').always(function(){
+      importing = false;
+      $('#importBlogsBtn').prop('disabled', false).text('Import blogs');
+      $('#cancelBlogsBtn').hide();
+      $('#ajaxBlogsError').text('Blog import cancelled.').show();
+    });
+  });
+})();
+(function(){
+  var importing = false;
+  var cancelled = false;
+  function paintPages(d){
+    $('#ajaxPagesFill').css('width', (d.percent||0)+'%');
+    $('#ajaxPagesPct').text((d.percent||0)+'%');
+    var html = '';
+    var c = d.counts || {};
+    html += countLine(c, 'pages', 'Pages');
+    $('#ajaxPagesCounts').html(html || '<li>Starting…</li>');
+    if (d.stage) $('#ajaxPagesStage').text('Stage: '+d.stage);
+  }
+  function tickPages(){
+    if (cancelled) return;
+    $.post('{{ $tickUrl }}')
+      .done(function(d){
+        paintPages(d);
+        if (d.status === 'completed') {
+          importing = false;
+          $('#ajaxPagesTitle').text('Pages imported ✓');
+          $('#cancelPagesBtn').hide();
+          $('#ajaxPagesDoneLink').show();
+          $('#importPagesBtn').prop('disabled', false).text('Import pages');
+          return;
+        }
+        if (d.status === 'cancelled' || d.status === 'failed') {
+          importing = false;
+          $('#cancelPagesBtn').hide();
+          $('#importPagesBtn').prop('disabled', false).text('Import pages');
+          $('#ajaxPagesError').text(d.status === 'cancelled' ? 'Page import cancelled.' : (d.error || 'Page import failed.')).show();
+          return;
+        }
+        tickPages();
+      })
+      .fail(function(){ setTimeout(tickPages, 2000); });
+  }
+  $('#importPagesBtn').on('click', function(){
+    if (importing) return;
+    if (!confirm('Import all Online Store pages from Shopify? Products will not be changed. Page URLs follow Permalink settings.')) return;
+    importing = true;
+    cancelled = false;
+    $('#ajaxPagesError').hide();
+    $('#ajaxPagesDoneLink').hide();
+    $('#ajaxPagesImport').show();
+    $('#ajaxPagesTitle').text('Importing pages…');
+    $('#importPagesBtn').prop('disabled', true).text('Importing pages…');
+    $('#cancelPagesBtn').show();
+    $.post('{{ $pagesOnlyUrl }}')
+      .done(function(d){
+        paintPages(d);
+        tickPages();
+      })
+      .fail(function(xhr){
+        importing = false;
+        $('#importPagesBtn').prop('disabled', false).text('Import pages');
+        $('#cancelPagesBtn').hide();
+        var msg = (xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || 'Could not start page import. Ensure Shopify app has read_content / read_online_store_pages scope.';
+        $('#ajaxPagesImport').show();
+        $('#ajaxPagesError').text(msg).show();
+      });
+  });
+  $('#cancelPagesBtn').on('click', function(){
+    cancelled = true;
+    $.post('{{ $cancelUrl }}').always(function(){
+      importing = false;
+      $('#importPagesBtn').prop('disabled', false).text('Import pages');
+      $('#cancelPagesBtn').hide();
+      $('#ajaxPagesError').text('Page import cancelled.').show();
+    });
+  });
+})();
+(function(){
+  var importing = false;
+  var cancelled = false;
+  function paintCats(d){
+    $('#ajaxCategoriesFill').css('width', (d.percent||0)+'%');
+    $('#ajaxCategoriesPct').text((d.percent||0)+'%');
+    var html = '';
+    var c = d.counts || {};
+    html += countLine(c, 'categories', 'Categories');
+    $('#ajaxCategoriesCounts').html(html || '<li>Starting…</li>');
+    if (d.stage) $('#ajaxCategoriesStage').text('Stage: '+d.stage);
+  }
+  function tickCats(){
+    if (cancelled) return;
+    $.post('{{ $tickUrl }}')
+      .done(function(d){
+        paintCats(d);
+        if (d.status === 'completed') {
+          importing = false;
+          $('#ajaxCategoriesTitle').text('Categories imported ✓');
+          $('#cancelCategoriesBtn').hide();
+          $('#ajaxCategoriesDoneLink').show();
+          $('#importCategoriesBtn').prop('disabled', false).text('Import categories');
+          return;
+        }
+        if (d.status === 'cancelled' || d.status === 'failed') {
+          importing = false;
+          $('#cancelCategoriesBtn').hide();
+          $('#importCategoriesBtn').prop('disabled', false).text('Import categories');
+          $('#ajaxCategoriesError').text(d.status === 'cancelled' ? 'Category import cancelled.' : (d.error || 'Category import failed.')).show();
+          return;
+        }
+        tickCats();
+      })
+      .fail(function(){ setTimeout(tickCats, 2000); });
+  }
+  $('#importCategoriesBtn').on('click', function(){
+    if (importing) return;
+    if (!confirm('Import Shopify collections as categories? Products will not be changed.')) return;
+    importing = true;
+    cancelled = false;
+    $('#ajaxCategoriesError').hide();
+    $('#ajaxCategoriesDoneLink').hide();
+    $('#ajaxCategoriesImport').show();
+    $('#ajaxCategoriesTitle').text('Importing categories…');
+    $('#importCategoriesBtn').prop('disabled', true).text('Importing categories…');
+    $('#cancelCategoriesBtn').show();
+    $.post('{{ $categoriesOnlyUrl }}')
+      .done(function(d){
+        paintCats(d);
+        tickCats();
+      })
+      .fail(function(xhr){
+        importing = false;
+        $('#importCategoriesBtn').prop('disabled', false).text('Import categories');
+        $('#cancelCategoriesBtn').hide();
+        var msg = (xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || 'Could not start category import.';
+        $('#ajaxCategoriesImport').show();
+        $('#ajaxCategoriesError').text(msg).show();
+      });
+  });
+  $('#cancelCategoriesBtn').on('click', function(){
+    cancelled = true;
+    $.post('{{ $cancelUrl }}').always(function(){
+      importing = false;
+      $('#importCategoriesBtn').prop('disabled', false).text('Import categories');
+      $('#cancelCategoriesBtn').hide();
+      $('#ajaxCategoriesError').text('Category import cancelled.').show();
+    });
+  });
+})();
+(function(){
+  var importing = false;
+  var cancelled = false;
+  function paintBrands(d){
+    $('#ajaxBrandsFill').css('width', (d.percent||0)+'%');
+    $('#ajaxBrandsPct').text((d.percent||0)+'%');
+    var html = '';
+    var c = d.counts || {};
+    html += countLine(c, 'brands', 'Brands');
+    $('#ajaxBrandsCounts').html(html || '<li>Starting…</li>');
+    if (d.stage) $('#ajaxBrandsStage').text('Stage: '+d.stage);
+  }
+  function tickBrands(){
+    if (cancelled) return;
+    $.post('{{ $tickUrl }}')
+      .done(function(d){
+        paintBrands(d);
+        if (d.status === 'completed') {
+          importing = false;
+          $('#ajaxBrandsTitle').text('Brands imported ✓');
+          $('#cancelBrandsBtn').hide();
+          $('#ajaxBrandsDoneLink').show();
+          $('#importBrandsBtn').prop('disabled', false).text('Import brands');
+          return;
+        }
+        if (d.status === 'cancelled' || d.status === 'failed') {
+          importing = false;
+          $('#cancelBrandsBtn').hide();
+          $('#importBrandsBtn').prop('disabled', false).text('Import brands');
+          $('#ajaxBrandsError').text(d.status === 'cancelled' ? 'Brand import cancelled.' : (d.error || 'Brand import failed.')).show();
+          return;
+        }
+        tickBrands();
+      })
+      .fail(function(){ setTimeout(tickBrands, 2000); });
+  }
+  $('#importBrandsBtn').on('click', function(){
+    if (importing) return;
+    if (!confirm('Import Shopify vendors as brands (with product image icons)? Products will not be changed.')) return;
+    importing = true;
+    cancelled = false;
+    $('#ajaxBrandsError').hide();
+    $('#ajaxBrandsDoneLink').hide();
+    $('#ajaxBrandsImport').show();
+    $('#ajaxBrandsTitle').text('Importing brands…');
+    $('#importBrandsBtn').prop('disabled', true).text('Importing brands…');
+    $('#cancelBrandsBtn').show();
+    $.post('{{ $brandsOnlyUrl }}')
+      .done(function(d){
+        paintBrands(d);
+        tickBrands();
+      })
+      .fail(function(xhr){
+        importing = false;
+        $('#importBrandsBtn').prop('disabled', false).text('Import brands');
+        $('#cancelBrandsBtn').hide();
+        var msg = (xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || 'Could not start brand import.';
+        $('#ajaxBrandsImport').show();
+        $('#ajaxBrandsError').text(msg).show();
+      });
+  });
+  $('#cancelBrandsBtn').on('click', function(){
+    cancelled = true;
+    $.post('{{ $cancelUrl }}').always(function(){
+      importing = false;
+      $('#importBrandsBtn').prop('disabled', false).text('Import brands');
+      $('#cancelBrandsBtn').hide();
+      $('#ajaxBrandsError').text('Brand import cancelled.').show();
+    });
+  });
+})();
 @endif
 @if(($step ?? '') === 'preview')
 (function(){
@@ -407,8 +774,9 @@ pollTick();
     $('#ajaxPct').text((d.percent||0)+'%');
     var html = '';
     var c = d.counts || {};
-    ['products','categories','brands','images','variants','inventory','orders'].forEach(function(k){
-      html += countLine(c, k);
+    var labels = {blog_categories:'Blog categories', blogs:'Blog posts'};
+    ['products','categories','brands','images','variants','inventory','seo','reviews','blog_categories','blogs','orders'].forEach(function(k){
+      html += countLine(c, k, labels[k]);
     });
     $('#ajaxCounts').html(html || '<li>Starting…</li>');
     if (d.stage) $('#ajaxStage').text('Stage: '+d.stage);

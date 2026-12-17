@@ -228,6 +228,88 @@ class ShopifyImportController extends Controller
         return redirect('/admin/import-data?step=preview');
     }
 
+    public function startReviewsOnly(Request $request, ShopifyImporter $importer)
+    {
+        return $this->startTypedOnlyImport(
+            $request,
+            $importer,
+            $this->reviewsOnlyConfig(),
+            'Importing product reviews from Shopify…'
+        );
+    }
+
+    public function startBlogsOnly(Request $request, ShopifyImporter $importer)
+    {
+        return $this->startTypedOnlyImport(
+            $request,
+            $importer,
+            $this->blogsOnlyConfig(),
+            'Importing blogs from Shopify…'
+        );
+    }
+
+    public function startCategoriesOnly(Request $request, ShopifyImporter $importer)
+    {
+        return $this->startTypedOnlyImport(
+            $request,
+            $importer,
+            $this->categoriesOnlyConfig(),
+            'Importing categories from Shopify…'
+        );
+    }
+
+    public function startBrandsOnly(Request $request, ShopifyImporter $importer)
+    {
+        return $this->startTypedOnlyImport(
+            $request,
+            $importer,
+            $this->brandsOnlyConfig(),
+            'Importing brands from Shopify…'
+        );
+    }
+
+    public function startPagesOnly(Request $request, ShopifyImporter $importer)
+    {
+        return $this->startTypedOnlyImport(
+            $request,
+            $importer,
+            $this->pagesOnlyConfig(),
+            'Importing pages from Shopify…'
+        );
+    }
+
+    protected function startTypedOnlyImport(Request $request, ShopifyImporter $importer, array $config, string $flash)
+    {
+        $connection = $this->requireConnection();
+        $job = $this->draftJob($connection);
+        $job->duplicate_mode = 'update';
+        $job->setConfig($config);
+        $job->setCounts([]);
+        try {
+            $preview = $importer->buildPreview($connection, $config);
+            $job->preview_json = json_encode($preview);
+            $counts = [];
+            foreach (($preview['totals'] ?? []) as $k => $v) {
+                $counts[$k] = ['total' => $v, 'imported' => 0, 'updated' => 0, 'skipped' => 0, 'done' => 0, 'failed' => 0];
+            }
+            $job->setCounts($counts);
+        } catch (\Throwable $e) {
+            if (str_contains($e->getMessage(), 'no longer valid')) {
+                $connection->status = 'invalid';
+                $connection->save();
+            }
+            if ($this->wantsAjax($request)) {
+                return response()->json(['ok' => false, 'error' => $this->publicError($e)], 422);
+            }
+            return redirect('/admin/import-data')->with(['msg' => $this->publicError($e), 'msg_type' => 'error']);
+        }
+        $job->save();
+        if ($this->wantsAjax($request)) {
+            return $this->beginAjaxImport($job);
+        }
+        return $this->queueImport($importer, $job, $flash);
+    }
+
     public function start(Request $request, ShopifyImporter $importer)
     {
         $connection = $this->requireConnection();
@@ -311,7 +393,7 @@ class ShopifyImportController extends Controller
         return $this->queueImport($importer, $job);
     }
 
-    protected function queueImport(ShopifyImporter $importer, ShopifyImportJob $job)
+    protected function queueImport(ShopifyImporter $importer, ShopifyImportJob $job, string $flash = 'Fetching products from Shopify…')
     {
         $job->status = 'queued';
         $job->cancel_requested = false;
@@ -323,7 +405,127 @@ class ShopifyImportController extends Controller
         if (config('queue.default') === 'sync') {
             $importer->tick($job, 6);
         }
-        return redirect('/admin/import-data?step=progress')->with(['msg' => 'Fetching products from Shopify…', 'msg_type' => 'success']);
+        return redirect('/admin/import-data?step=progress')->with(['msg' => $flash, 'msg_type' => 'success']);
+    }
+
+    protected function reviewsOnlyConfig(): array
+    {
+        return [
+            'types' => ['reviews'],
+            'options' => [
+                'active' => true,
+                'draft' => false,
+                'archived' => false,
+                'import_descriptions' => false,
+                'import_images' => false,
+                'import_variants' => false,
+                'import_sku' => false,
+                'import_barcode' => false,
+                'import_pricing' => false,
+                'import_compare' => false,
+                'import_inventory' => false,
+                'map_collections' => false,
+                'create_categories' => false,
+                'create_brands' => false,
+            ],
+            'mapping' => ShopifyImporter::defaultMapping(),
+        ];
+    }
+
+    protected function blogsOnlyConfig(): array
+    {
+        return [
+            'types' => ['blogs'],
+            'options' => [
+                'active' => true,
+                'draft' => false,
+                'archived' => false,
+                'import_descriptions' => true,
+                'import_images' => true,
+                'import_variants' => false,
+                'import_sku' => false,
+                'import_barcode' => false,
+                'import_pricing' => false,
+                'import_compare' => false,
+                'import_inventory' => false,
+                'map_collections' => false,
+                'create_categories' => false,
+                'create_brands' => false,
+            ],
+            'mapping' => ShopifyImporter::defaultMapping(),
+        ];
+    }
+
+    protected function categoriesOnlyConfig(): array
+    {
+        return [
+            'types' => ['collections', 'seo'],
+            'options' => [
+                'active' => true,
+                'draft' => false,
+                'archived' => false,
+                'import_descriptions' => true,
+                'import_images' => true,
+                'import_variants' => false,
+                'import_sku' => false,
+                'import_barcode' => false,
+                'import_pricing' => false,
+                'import_compare' => false,
+                'import_inventory' => false,
+                'map_collections' => true,
+                'create_categories' => true,
+                'create_brands' => false,
+            ],
+            'mapping' => ShopifyImporter::defaultMapping(),
+        ];
+    }
+
+    protected function brandsOnlyConfig(): array
+    {
+        return [
+            'types' => ['brands'],
+            'options' => [
+                'active' => true,
+                'draft' => false,
+                'archived' => false,
+                'import_descriptions' => false,
+                'import_images' => true,
+                'import_variants' => false,
+                'import_sku' => false,
+                'import_barcode' => false,
+                'import_pricing' => false,
+                'import_compare' => false,
+                'import_inventory' => false,
+                'map_collections' => false,
+                'create_categories' => false,
+                'create_brands' => true,
+            ],
+            'mapping' => ShopifyImporter::defaultMapping(),
+        ];
+    }
+
+    protected function pagesOnlyConfig(): array
+    {
+        return [
+            'types' => ['pages'],
+            'options' => [
+                'active' => true,
+                'draft' => false,
+                'archived' => false,
+                'import_descriptions' => true,
+                'import_images' => false,
+                'import_variants' => false,
+                'import_sku' => false,
+                'import_barcode' => false,
+                'import_pricing' => false,
+                'import_compare' => false,
+                'import_inventory' => false,
+                'map_collections' => false,
+                'create_categories' => false,
+                'create_brands' => false,
+            ],
+            'mapping' => ShopifyImporter::defaultMapping(),
+        ];
     }
 
     protected function beginAjaxImport(ShopifyImportJob $job)
@@ -568,6 +770,9 @@ class ShopifyImportController extends Controller
             'options' => 'Product options',
             'inventory' => 'Inventory',
             'tags' => 'Product tags',
+            'seo' => 'SEO meta (title, description, keywords)',
+            'reviews' => 'Product reviews',
+            'blogs' => 'Blogs & articles',
             'orders' => 'Orders',
         ];
     }

@@ -1,0 +1,357 @@
+{
+  "_readme": "This file shows the JSON Shopify Admin GraphQL returns for the queries in app/Services/Shopify/ShopifyClient.php. The app does NOT use REST /products.json. It POSTs GraphQL to https://{shop}/admin/api/{version}/graphql.json with header X-Shopify-Access-Token. ShopifyClient::graphql() then keeps only the `data` key. productsPage() maps each node through toRestProduct() before import.",
+  "_live_dump": "Could not load a live store dump here because local MySQL was not running (shopify_connections token is encrypted in DB). Shape below matches the exact GraphQL fields this app requests (API version from config: SHOPIFY_API_VERSION, default 2026-07 / env 2024-10).",
+
+  "endpoint": "POST https://{shop_domain}/admin/api/{api_version}/graphql.json",
+  "request_headers": {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+    "X-Shopify-Access-Token": "[redacted — never stored in this file]"
+  },
+
+  "1_shop_query": {
+    "graphql": "query { shop { id name myshopifyDomain } }",
+    "http_body_shopify_returns": {
+      "data": {
+        "shop": {
+          "id": "gid://shopify/Shop/123456789",
+          "name": "Herbals Glow",
+          "myshopifyDomain": "herbalsglow.myshopify.com"
+        }
+      },
+      "extensions": {
+        "cost": {
+          "requestedQueryCost": 1,
+          "actualQueryCost": 1,
+          "throttleStatus": {
+            "maximumAvailable": 2000.0,
+            "currentlyAvailable": 1999,
+            "restoreRate": 100.0
+          }
+        }
+      }
+    },
+    "what_app_keeps_after_graphql()": {
+      "shop": {
+        "id": "gid://shopify/Shop/123456789",
+        "name": "Herbals Glow",
+        "myshopifyDomain": "herbalsglow.myshopify.com"
+      }
+    },
+    "what_shop()_returns_to_php": {
+      "id": "123456789",
+      "name": "Herbals Glow",
+      "myshopifyDomain": "herbalsglow.myshopify.com"
+    }
+  },
+
+  "2_products_query_RAW_json_shopify_returns": {
+    "graphql": "query ImportProducts($cursor: String, $first: Int!) { products(first: $first, after: $cursor) { pageInfo { hasNextPage endCursor } nodes { id title handle descriptionHtml vendor productType tags status createdAt updatedAt publishedAt seo { title description } options { id name values } variants(first: 100) { nodes { id title sku barcode price compareAtPrice inventoryQuantity selectedOptions { name value } } } media(first: 50) { nodes { ... on MediaImage { id image { url altText width height } } } } collections(first: 50) { nodes { id title handle } } } } }",
+    "variables": { "cursor": null, "first": 50 },
+    "http_body_shopify_returns": {
+      "data": {
+        "products": {
+          "pageInfo": {
+            "hasNextPage": true,
+            "endCursor": "eyJsYXN0X2lkIjo3ODgwMzIxMTk2NzQ1LCJsYXN0X3ZhbHVlIjoiNzg4MDMyMTE5Njc0NSJ9"
+          },
+          "nodes": [
+            {
+              "id": "gid://shopify/Product/7880321196745",
+              "title": "Organic Hair Oil",
+              "handle": "organic-hair-oil",
+              "descriptionHtml": "<p>Cold-pressed herbal hair oil for daily use.</p>",
+              "vendor": "Herbals Glow",
+              "productType": "Hair Care",
+              "tags": ["hair", "organic", "bestseller"],
+              "status": "ACTIVE",
+              "createdAt": "2024-11-02T09:14:22Z",
+              "updatedAt": "2026-08-12T16:40:01Z",
+              "publishedAt": "2024-11-02T09:20:00Z",
+              "seo": {
+                "title": "Organic Hair Oil | Herbals Glow",
+                "description": "Nourish hair with cold-pressed herbal oil."
+              },
+              "options": [
+                {
+                  "id": "gid://shopify/ProductOption/9900111222",
+                  "name": "Size",
+                  "values": ["100ml", "200ml"]
+                }
+              ],
+              "variants": {
+                "nodes": [
+                  {
+                    "id": "gid://shopify/ProductVariant/40111222333444",
+                    "title": "100ml",
+                    "sku": "HG-HAIR-100",
+                    "barcode": "8901234567890",
+                    "price": "1299.00",
+                    "compareAtPrice": "1599.00",
+                    "inventoryQuantity": 42,
+                    "selectedOptions": [
+                      { "name": "Size", "value": "100ml" }
+                    ]
+                  },
+                  {
+                    "id": "gid://shopify/ProductVariant/40111222333445",
+                    "title": "200ml",
+                    "sku": "HG-HAIR-200",
+                    "barcode": "8901234567891",
+                    "price": "2199.00",
+                    "compareAtPrice": null,
+                    "inventoryQuantity": 18,
+                    "selectedOptions": [
+                      { "name": "Size", "value": "200ml" }
+                    ]
+                  }
+                ]
+              },
+              "media": {
+                "nodes": [
+                  {
+                    "id": "gid://shopify/MediaImage/551122334455",
+                    "image": {
+                      "url": "https://cdn.shopify.com/s/files/1/0123/4567/products/hair-oil.jpg",
+                      "altText": "Organic Hair Oil bottle",
+                      "width": 1200,
+                      "height": 1200
+                    }
+                  }
+                ]
+              },
+              "collections": {
+                "nodes": [
+                  {
+                    "id": "gid://shopify/Collection/300111222",
+                    "title": "Hair Care",
+                    "handle": "hair-care"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "gid://shopify/Product/7880321196746",
+              "title": "Aloe Face Cream",
+              "handle": "aloe-face-cream",
+              "descriptionHtml": "<p>Lightweight aloe moisturizer.</p>",
+              "vendor": "Herbals Glow",
+              "productType": "Skin Care",
+              "tags": ["face", "aloe"],
+              "status": "ACTIVE",
+              "createdAt": "2025-01-18T11:00:00Z",
+              "updatedAt": "2026-07-01T08:12:00Z",
+              "publishedAt": "2025-01-18T11:05:00Z",
+              "seo": {
+                "title": null,
+                "description": null
+              },
+              "options": [
+                {
+                  "id": "gid://shopify/ProductOption/9900111223",
+                  "name": "Title",
+                  "values": ["Default Title"]
+                }
+              ],
+              "variants": {
+                "nodes": [
+                  {
+                    "id": "gid://shopify/ProductVariant/40111222333450",
+                    "title": "Default Title",
+                    "sku": "HG-FACE-01",
+                    "barcode": null,
+                    "price": "899.00",
+                    "compareAtPrice": "999.00",
+                    "inventoryQuantity": 80,
+                    "selectedOptions": [
+                      { "name": "Title", "value": "Default Title" }
+                    ]
+                  }
+                ]
+              },
+              "media": {
+                "nodes": [
+                  {
+                    "id": "gid://shopify/MediaImage/551122334456",
+                    "image": {
+                      "url": "https://cdn.shopify.com/s/files/1/0123/4567/products/face-cream.jpg",
+                      "altText": null,
+                      "width": 800,
+                      "height": 800
+                    }
+                  }
+                ]
+              },
+              "collections": {
+                "nodes": [
+                  {
+                    "id": "gid://shopify/Collection/300111223",
+                    "title": "Skin Care",
+                    "handle": "skin-care"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "extensions": {
+        "cost": {
+          "requestedQueryCost": 18,
+          "actualQueryCost": 16,
+          "throttleStatus": {
+            "maximumAvailable": 2000.0,
+            "currentlyAvailable": 1984,
+            "restoreRate": 100.0
+          }
+        }
+      }
+    }
+  },
+
+  "3_after_toRestProduct_what_importer_uses": [
+    {
+      "id": "7880321196745",
+      "title": "Organic Hair Oil",
+      "handle": "organic-hair-oil",
+      "body_html": "<p>Cold-pressed herbal hair oil for daily use.</p>",
+      "vendor": "Herbals Glow",
+      "product_type": "Hair Care",
+      "tags": "hair, organic, bestseller",
+      "status": "active",
+      "variants": [
+        {
+          "id": "40111222333444",
+          "title": "100ml",
+          "sku": "HG-HAIR-100",
+          "barcode": "8901234567890",
+          "price": "1299.00",
+          "compare_at_price": "1599.00",
+          "inventory_quantity": 42
+        },
+        {
+          "id": "40111222333445",
+          "title": "200ml",
+          "sku": "HG-HAIR-200",
+          "barcode": "8901234567891",
+          "price": "2199.00",
+          "compare_at_price": null,
+          "inventory_quantity": 18
+        }
+      ],
+      "images": [
+        {
+          "id": "551122334455",
+          "src": "https://cdn.shopify.com/s/files/1/0123/4567/products/hair-oil.jpg",
+          "alt": "Organic Hair Oil bottle"
+        }
+      ],
+      "options": [
+        {
+          "id": "9900111222",
+          "name": "Size",
+          "values": ["100ml", "200ml"]
+        }
+      ],
+      "collection_ids": ["300111222"]
+    },
+    {
+      "id": "7880321196746",
+      "title": "Aloe Face Cream",
+      "handle": "aloe-face-cream",
+      "body_html": "<p>Lightweight aloe moisturizer.</p>",
+      "vendor": "Herbals Glow",
+      "product_type": "Skin Care",
+      "tags": "face, aloe",
+      "status": "active",
+      "variants": [
+        {
+          "id": "40111222333450",
+          "title": "Default Title",
+          "sku": "HG-FACE-01",
+          "barcode": null,
+          "price": "899.00",
+          "compare_at_price": "999.00",
+          "inventory_quantity": 80
+        }
+      ],
+      "images": [
+        {
+          "id": "551122334456",
+          "src": "https://cdn.shopify.com/s/files/1/0123/4567/products/face-cream.jpg",
+          "alt": null
+        }
+      ],
+      "options": [
+        {
+          "id": "9900111223",
+          "name": "Title",
+          "values": ["Default Title"]
+        }
+      ],
+      "collection_ids": ["300111223"]
+    }
+  ],
+
+  "4_collections_query_RAW_json_shopify_returns": {
+    "graphql": "query ImportCollections($cursor: String) { collections(first: 50, after: $cursor) { pageInfo { hasNextPage endCursor } nodes { id title handle descriptionHtml image { url } } } }",
+    "http_body_shopify_returns": {
+      "data": {
+        "collections": {
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": "eyJsYXN0X2lkIjozMDAxMTEyMjMifQ=="
+          },
+          "nodes": [
+            {
+              "id": "gid://shopify/Collection/300111222",
+              "title": "Hair Care",
+              "handle": "hair-care",
+              "descriptionHtml": "<p>Oils, serums and shampoos.</p>",
+              "image": {
+                "url": "https://cdn.shopify.com/s/files/1/0123/4567/collections/hair.jpg"
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/300111223",
+              "title": "Skin Care",
+              "handle": "skin-care",
+              "descriptionHtml": "",
+              "image": null
+            }
+          ]
+        }
+      }
+    }
+  },
+
+  "5_after_app_maps_collections": [
+    {
+      "id": "300111222",
+      "title": "Hair Care",
+      "handle": "hair-care",
+      "body_html": "<p>Oils, serums and shampoos.</p>",
+      "image": {
+        "src": "https://cdn.shopify.com/s/files/1/0123/4567/collections/hair.jpg"
+      }
+    },
+    {
+      "id": "300111223",
+      "title": "Skin Care",
+      "handle": "skin-care",
+      "body_html": "",
+      "image": null
+    }
+  ],
+
+  "6_productsCount_query": {
+    "graphql": "query { productsCount { count } }",
+    "http_body_shopify_returns": {
+      "data": {
+        "productsCount": {
+          "count": 128
+        }
+      }
+    }
+  }
+}

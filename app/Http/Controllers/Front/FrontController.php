@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Front;
 
 use App\Models\Admins\Category;
+use App\Models\Admins\Collection;
 use App\Models\Admins\Box;
 use App\Models\Admins\Pfaq;
 use App\Models\Admins\CategoriesToMeta;
@@ -113,6 +114,11 @@ public function view($view, $data = array())
     $data['header_pages'] = $pageQuery('header');
     $data['top_bar_pages'] = $pageQuery('top_bar');
     $data['theme_config'] = \App\Support\ThemeRegistry::get($them_num);
+    $data['nav_primary'] = function_exists('nav_menu') ? nav_menu('primary') : collect();
+    $data['nav_top_bar'] = function_exists('nav_menu') ? nav_menu('top_bar') : collect();
+    $data['nav_footer'] = function_exists('nav_menu') ? nav_menu('footer') : collect();
+    $data['nav_footer_2'] = function_exists('nav_menu') ? nav_menu('footer_2') : collect();
+    $data['nav_footer_3'] = function_exists('nav_menu') ? nav_menu('footer_3') : collect();
 
     if (in_array($them_num, storefront_theme_ids(), true)) {
         $headerMenuCategories = Category::where('status', 1)
@@ -152,7 +158,7 @@ public function view($view, $data = array())
         foreach ($posts as $post)
         {
             $xml .= '<url>
-                <loc>'.url('product/').'/'.$post->slug.'</loc> 
+                <loc>'.product_url($post).'</loc> 
                 <priority>1.0</priority>
                 <changefreq>daily</changefreq>
                 </url>';
@@ -393,9 +399,9 @@ public function view($view, $data = array())
     }
 
     // product lists
-    $products          = Product::where('status', 1)->orderBy('id', 'DESC')->get();
-    $fproducts         = Product::where('status', 1)->where('Featured', 1)->orderBy('id', 'DESC')->limit(8)->get();
-    $aproducts         = Product::where('status', 1)->orderBy('created_at', 'DESC')->limit(8)->get();
+    $products          = Product::with('category')->where('status', 1)->orderBy('id', 'DESC')->get();
+    $fproducts         = Product::with('category')->where('status', 1)->where('Featured', 1)->orderBy('id', 'DESC')->limit(16)->get();
+    $aproducts         = Product::with('category')->where('status', 1)->orderBy('created_at', 'DESC')->limit(16)->get();
     $onslaeproducts    = Product::where('status', 1)->where('Sale', 1)->orderBy('id', 'DESC')->limit(10)->get();
     $mostviewproducts  = Product::where('status', 1)->orderBy('view', 'DESC')->limit(10)->get();
     $home_cats         = DB::table('home_cats')->where('status', 1)->orderBy('home_cats.sort')->get();
@@ -1146,7 +1152,7 @@ return redirect()->back()->with([
                 }
                 }
                 if ($meta) {
-                $meta->url = url('/product/').'/'.$slug;
+                $meta->url = product_url($pro);
                             }
                
             $view = $product[0]->view;
@@ -1158,9 +1164,17 @@ return redirect()->back()->with([
             $rating = Rating::where(['status'=>1,'pid'=>$product[0]->id])->get();
             $brand = Brand::where(['id'=>$product[0]->brand])->first();
             $rcount = Rating::where(['status'=>1,'pid'=>$product[0]->id])->count();
-            $faq = Schema::hasColumn('faq', 'pid')
-                ? Faq::where(['status'=>1,'pid'=>$product[0]->id])->get()
-                : (Schema::hasTable('pfaqs') ? DB::table('pfaqs')->where('product_id', $product[0]->id)->get() : collect());
+            $faq = collect();
+            if (Schema::hasTable('pfaqs')) {
+                $faqQ = DB::table('pfaqs')->where('product_id', $product[0]->id);
+                if (Schema::hasColumn('pfaqs', 'sort')) {
+                    $faqQ->orderBy('sort');
+                }
+                $faq = $faqQ->orderBy('id')->get();
+            }
+            if ($faq->isEmpty() && Schema::hasColumn('faq', 'pid')) {
+                $faq = Faq::where(['status'=>1,'pid'=>$product[0]->id])->get();
+            }
             $fproduct=Product::find($product[0]->id);
             $fproduct->view = $view+1;
             $fproduct->save();
@@ -1206,6 +1220,10 @@ return redirect()->back()->with([
 
     if(count($product) > 0){
         $pro = $product[0];
+        $prefixRedirect = \App\Support\ProductUrl::redirectIfNeeded(request(), $pro);
+        if ($prefixRedirect) {
+            return $prefixRedirect;
+        }
         $cat= Category::where(['id'=>$pro->category_id])->first();
         $Galleries = Gallerie::where(['product_id'=>$pro->id])->get();
 
@@ -1261,12 +1279,30 @@ return redirect()->back()->with([
                 $meta->keywords = str_replace('-', ' ', (string) ($pro->tags ?? ''));
             }
         }
+        $meta->sdescription = trim(preg_replace(
+            '/\s+/u',
+            ' ',
+            strip_tags(html_entity_decode((string) ($meta->description ?? ''), ENT_QUOTES, 'UTF-8'))
+        ));
         $meta->url = product_url($pro);
 
         $view = $product[0]->view;
         $category_id = $product[0]->category_id;
         $sub_cat_id = $product[0]->subcategory_id;
-        $rproducts = Product::where('category_id','=',$category_id)->where('id','!=',$product[0]->id)->limit('4')->get();
+        $rproducts = Product::where('status', 1)
+            ->where('category_id', '=', $category_id)
+            ->where('id', '!=', $product[0]->id)
+            ->orderByDesc('id')
+            ->limit(8)
+            ->get();
+        if ($rproducts->isEmpty()) {
+            $rproducts = Product::where('status', 1)
+                ->where('id', '!=', $product[0]->id)
+                ->where('Featured', '1')
+                ->orderByDesc('id')
+                ->limit(8)
+                ->get();
+        }
         $cate = Category::where(['id'=>$category_id])->first();
         $sub_cat = DB::table('sub_categories')->where('id', $sub_cat_id)->first();
         $rating = Rating::where(['status'=>1,'pid'=>$product[0]->id])->orderByDesc('id')->get();
@@ -1283,9 +1319,17 @@ return redirect()->back()->with([
             $brandName = $brand->name ?? (is_numeric($productBrand) ? null : (string) $productBrand);
         }
         $rcount = Rating::where(['status'=>1,'pid'=>$product[0]->id])->count();
-        $faq = Schema::hasColumn('faq', 'pid')
-            ? Faq::where(['status'=>1,'pid'=>$product[0]->id])->get()
-            : (Schema::hasTable('pfaqs') ? DB::table('pfaqs')->where('product_id', $product[0]->id)->get() : collect());
+        $faq = collect();
+        if (Schema::hasTable('pfaqs')) {
+            $faqQ = DB::table('pfaqs')->where('product_id', $product[0]->id);
+            if (Schema::hasColumn('pfaqs', 'sort')) {
+                $faqQ->orderBy('sort');
+            }
+            $faq = $faqQ->orderBy('id')->get();
+        }
+        if ($faq->isEmpty() && Schema::hasColumn('faq', 'pid')) {
+            $faq = Faq::where(['status'=>1,'pid'=>$product[0]->id])->get();
+        }
         $fproduct=Product::find($product[0]->id);
         $fproduct->view = $view+1;
         $fproduct->save();
@@ -1328,6 +1372,11 @@ return redirect()->back()->with([
             'brand' => $brand,
             'brandName' => $brandName,
             'rate' => $rate,
+            'reviews' => $rating,
+            'Galleries' => $Galleries,
+            'productShades' => Schema::hasTable('product_shades')
+                ? \App\Models\Admins\ProductShade::where('product_id', $item->id)->orderBy('sort')->orderBy('id')->get()
+                : collect(),
             'cate' => $cate,
         ]);
 
@@ -1339,10 +1388,98 @@ return redirect()->back()->with([
 
     public function blog_detail($slug)
     {
-        $blogs_detail = Blog_Post::where('slug', $slug)->first();
+        $blogs_detail = $this->findBlogPostBySlug($slug);
         if (!$blogs_detail) {
             abort(404);
         }
+        $canonical = blog_path($blogs_detail);
+        if ($canonical !== '/blog/' . ltrim($slug, '/')) {
+            return redirect($canonical, 301);
+        }
+        return $this->renderBlogDetail($blogs_detail);
+    }
+
+    public function blog_detail_shopify(string $blogHandle, string $articleHandle)
+    {
+        $blogs_detail = $this->findBlogPostByHandles($blogHandle, $articleHandle);
+        if (!$blogs_detail) {
+            abort(404);
+        }
+        return $this->renderBlogDetail($blogs_detail);
+    }
+
+    public function blog_category_shopify(string $blogHandle)
+    {
+        $category = $this->findBlogCategoryByHandle($blogHandle);
+        if (!$category) {
+            abort(404);
+        }
+        if (isset($category->title_english)) {
+            Session::put('title', $category->title_english);
+        } elseif (isset($category->name)) {
+            Session::put('title', $category->name);
+        }
+        $post = Blog_Post::where('category_id', $category->id)->get();
+        $cate = Blog_Category::all();
+        $meta = $category;
+        $category_id = $category;
+        try {
+            return $this->view('blog', compact('post', 'category_id', 'meta', 'cate'));
+        } catch (\InvalidArgumentException $e) {
+            return view('front.blogs', compact('post', 'category_id', 'meta', 'cate'));
+        }
+    }
+
+    protected function findBlogPostBySlug(string $slug): ?Blog_Post
+    {
+        $query = Blog_Post::query();
+        $query->where('slug', $slug);
+        if (Schema::hasColumn('posts', 'shopify_handle')) {
+            $query->orWhere('shopify_handle', $slug);
+        }
+        return $query->first();
+    }
+
+    protected function findBlogPostByHandles(string $blogHandle, string $articleHandle): ?Blog_Post
+    {
+        if (Schema::hasColumn('posts', 'shopify_handle') && Schema::hasColumn('posts', 'shopify_blog_handle')) {
+            $post = Blog_Post::where('shopify_handle', $articleHandle)
+                ->where('shopify_blog_handle', $blogHandle)
+                ->first();
+            if ($post) {
+                return $post;
+            }
+        }
+        $category = $this->findBlogCategoryByHandle($blogHandle);
+        if (!$category) {
+            return null;
+        }
+        $query = Blog_Post::where('category_id', $category->id);
+        if (Schema::hasColumn('posts', 'shopify_handle')) {
+            $query->where(function ($q) use ($articleHandle) {
+                $q->where('shopify_handle', $articleHandle)->orWhere('slug', $articleHandle);
+            });
+        } else {
+            $query->where('slug', $articleHandle);
+        }
+        return $query->first();
+    }
+
+    protected function findBlogCategoryByHandle(string $handle): ?Blog_Category
+    {
+        $query = Blog_Category::query();
+        if (Schema::hasColumn('post_categories', 'shopify_handle')) {
+            $query->where(function ($q) use ($handle) {
+                $q->where('shopify_handle', $handle)->orWhere('slug', $handle);
+            });
+        } else {
+            $query->where('slug', $handle);
+        }
+        return $query->first();
+    }
+
+    protected function renderBlogDetail(Blog_Post $blogs_detail)
+    {
         $blog = collect([$blogs_detail]);
         $rblogQuery = Blog_Post::where('id', '!=', $blogs_detail->id);
         if (Schema::hasColumn('posts', 'category_id') && !empty($blogs_detail->category_id)) {
@@ -1380,7 +1517,7 @@ return redirect()->back()->with([
             $product = Blog_Post::where(['id'=>$request->bid ])->get();
             $pro = $product[0];
 
-            return redirect('/blog/'.$product[0]->slug)->with([
+            return redirect(blog_path($product[0]))->with([
                 'msg'=>'Comment submit successfully',
                 'msg_type'=>'success',
             ]);
@@ -1547,6 +1684,8 @@ return redirect()->back()->with([
                 $template = 'theme3.product_box_new';
             } elseif ($theme === 'theme4') {
                 $template = 'theme4.product_box';
+            } elseif ($theme === 'theme5') {
+                $template = 'theme5.product_box';
             } elseif ($theme === 'front') {
                 $template = 'includes.parts.product_box';
             }
@@ -1633,6 +1772,32 @@ return redirect()->back()->with([
        
     }
     
+    public function categories_index()
+    {
+        Session::put('title', 'Categories');
+        $items = Category::where('status', 1)->orderBy('sort')->orderBy('name')->get();
+
+        return $this->view('browse', [
+            'title' => 'Categories',
+            'browse' => 'categories',
+            'items' => $items,
+        ]);
+    }
+
+    public function brands_index()
+    {
+        Session::put('title', 'Brands');
+        $items = Brand::where(function ($q) {
+            $q->where('status', 1)->orWhere('status', '1');
+        })->orderBy('name')->get();
+
+        return $this->view('browse', [
+            'title' => 'Brands',
+            'browse' => 'brands',
+            'items' => $items,
+        ]);
+    }
+
     public function category_detail($slug)
     {
         $Slider=Slider::all();
@@ -1685,7 +1850,7 @@ return redirect()->back()->with([
                 
                 $meta_file = 'meta.categoy';
                 $page = 'Test';
-                return $this->view('list',array('page'=>$page,'products'=>$products,'title'=> 'Shop','meta_file'=>$meta_file,'meta'=>$meta,'category_id'=>$subcategory_id,'best'=>$best,'seo'=>$seo,'category'=>$category,'sub_cat'=>$sub_cat,'pcategory'=>$pcategory));
+                return $this->view('list',array('page'=>$page,'products'=>$products,'title'=> $subcategory_id->name,'meta_file'=>$meta_file,'meta'=>$meta,'category_id'=>$subcategory_id,'best'=>$best,'seo'=>$seo,'category'=>$category,'sub_cat'=>$sub_cat,'pcategory'=>$pcategory));
             } else {
                 // Neither category nor subcategory found
                 return abort(404);
@@ -1728,9 +1893,99 @@ return redirect()->back()->with([
        
         $meta_file = 'meta.categoy';
         $page = 'Test';
-        return $this->view('list',array('page'=>$page,'products'=>$products,'title'=> 'Shop','meta_file'=>$meta_file,'meta'=>$meta,'category_id'=>$category_id,'best'=>$best,'seo'=>$seo,'category'=>$category,'sub_cat'=>$sub_cat));
+        return $this->view('list',array('page'=>$page,'products'=>$products,'title'=> $category_id->name,'meta_file'=>$meta_file,'meta'=>$meta,'category_id'=>$category_id,'best'=>$best,'seo'=>$seo,'category'=>$category,'sub_cat'=>$sub_cat));
 
        
+    }
+
+    /**
+     * Shopify-style collections index.
+     */
+    public function collections()
+    {
+        $query = \Illuminate\Support\Facades\Schema::hasTable('collections')
+            ? Collection::query()
+            : Category::query();
+
+        $collections = $query
+            ->where('status', 1)
+            ->where(function ($q) {
+                $q->whereNull('slug')->orWhere('slug', '!=', 'frontpage');
+            })
+            ->orderBy('sort')
+            ->orderBy('id', 'desc')
+            ->get()
+            ->filter(function ($c) {
+                return (string) ($c->slug ?? '') !== 'frontpage';
+            })
+            ->values();
+
+        Session::put('title', 'Collections');
+        $meta = (object) [
+            'title' => 'Collections',
+            'description' => 'All Original & Best Products at Online Webstore',
+            'keywords' => 'collections, categories',
+            'url' => collections_index_url(),
+        ];
+        $meta_file = 'meta.default';
+
+        return $this->view('collections', [
+            'collections' => $collections,
+            'meta' => $meta,
+            'meta_file' => $meta_file,
+            'page' => 'collections',
+            'title' => 'Collections',
+        ]);
+    }
+
+    /** /collections/{handle} or /collection/{handle} */
+    public function collection_detail($handle)
+    {
+        $handle = trim((string) $handle, " \t\n\r/");
+        if ($handle === '' || strtolower($handle) === 'all') {
+            return redirect(collections_index_url(), 301);
+        }
+
+        // Prefer dedicated collections table; fall back to category (legacy import).
+        if (\Illuminate\Support\Facades\Schema::hasTable('collections')) {
+            $collection = Collection::where(function ($q) use ($handle) {
+                $q->where('slug', $handle)->orWhere('shopify_handle', $handle);
+            })->where('status', 1)->first();
+
+            if ($collection) {
+                // If a category with same slug exists, reuse product listing.
+                $asCategory = Category::where('slug', $collection->slug)->first();
+                if ($asCategory) {
+                    return $this->category_detail($asCategory->slug);
+                }
+
+                Session::put('title', $collection->name);
+                $meta = (object) [
+                    'title' => $collection->name,
+                    'description' => $collection->short_description ?: $collection->name,
+                    'keywords' => $collection->name,
+                    'url' => collection_url($collection),
+                ];
+                $meta_file = 'meta.default';
+                $products = Product::where('status', 1)->whereRaw('1=0')->paginate(12);
+
+                return $this->view('list', [
+                    'page' => 'collection',
+                    'products' => $products,
+                    'title' => $collection->name,
+                    'meta_file' => $meta_file,
+                    'meta' => $meta,
+                    'category_id' => $collection,
+                    'best' => Product::orderBy('view', 'DESC')->limit(3)->get(),
+                    'seo' => null,
+                    'category' => 1,
+                    'sub_cat' => null,
+                    'pcategory' => null,
+                ]);
+            }
+        }
+
+        return $this->category_detail($handle);
     }
     
      public function blog_category($id)
@@ -1758,7 +2013,10 @@ return redirect()->back()->with([
      public function blogs()
     {
         $slug = request()->segment(count(request()->segments()));
-        $meta_file = 'meta.page';
+        $meta_file = 'meta.blog_list';
+        if (!view()->exists($meta_file)) {
+            $meta_file = 'meta.default';
+        }
         $pages = Pages::where(['slug' => $slug])->get();
         Session::put('title', 'Blogs');
         $postQuery = Blog_Post::query();
@@ -1767,7 +2025,7 @@ return redirect()->back()->with([
                 $q->where('status', 1)->orWhereNull('status');
             });
         }
-        $post = $postQuery->orderByDesc('id')->get();
+        $post = $postQuery->orderByDesc('id')->paginate(24)->withQueryString();
         $cate = Blog_Category::limit(6)->get();
         $data = compact('post', 'cate', 'meta_file', 'pages');
         try {
@@ -1803,12 +2061,68 @@ return redirect()->back()->with([
     }
     
     public function track_order(Request $request)
-    {   
-         $product = Order::where(['order_no'=>$request->num ])->get();
-            $count = Order::where(['order_no'=>$request->num])->count();
-            
-        Session::put('title','Track Order');
-        return view('front.track_order',compact('product','count'));
+    {
+        Session::put('title', 'Track Order');
+
+        $num = trim((string) $request->query('num', ''));
+        $contact = trim((string) $request->query('contact', ''));
+        $searched = $num !== '';
+
+        $orders = collect();
+        if ($searched) {
+            $orders = $this->findTrackableOrders($num, $contact);
+        }
+
+        return $this->view('track_order', [
+            'orders' => $orders,
+            'searched' => $searched,
+            'searchNum' => $num,
+            'searchContact' => $contact,
+            // legacy aliases used by older templates
+            'product' => $orders,
+            'count' => $orders->count(),
+        ]);
+    }
+
+    public function trackorder(Request $request)
+    {
+        $request->validate([
+            'num' => 'required|string|max:100',
+            'contact' => 'nullable|string|max:191',
+        ]);
+
+        Session::put('title', 'Track Order');
+
+        $num = trim((string) $request->input('num'));
+        $contact = trim((string) $request->input('contact', ''));
+        $orders = $this->findTrackableOrders($num, $contact);
+
+        return $this->view('track_order', [
+            'orders' => $orders,
+            'searched' => true,
+            'searchNum' => $num,
+            'searchContact' => $contact,
+            'product' => $orders,
+            'count' => $orders->count(),
+        ]);
+    }
+
+    /**
+     * Locate store orders by order number, optionally verified with email/phone.
+     */
+    protected function findTrackableOrders(string $orderNo, string $contact = '')
+    {
+        $query = Order::query()->where('order_no', $orderNo);
+
+        if ($contact !== '') {
+            $query->where(function ($q) use ($contact) {
+                $q->where('email', $contact)
+                    ->orWhere('phone', $contact)
+                    ->orWhere('phone', 'like', '%' . preg_replace('/\D+/', '', $contact) . '%');
+            });
+        }
+
+        return $query->orderByDesc('id')->get();
     }
     
     
@@ -1872,10 +2186,16 @@ return redirect()->back()->with([
         $pages = Pages::where(['slug'=>$slug, 'status'=>1])->first();
         $product = DB::table('products')->where('slug', $slug)->where('status', 1)->first();
         $cat = DB::table('categories')->where('slug', $slug)->where('status', 1)->first();
+        $collection = Schema::hasTable('collections')
+            ? DB::table('collections')->where('slug', $slug)->where('status', 1)->first()
+            : null;
         $scat = DB::table('sub_categories')->where('slug', $slug)->first();
         if(isset($product->slug) && $product->slug == $slug)
         { 
             return $this->product_detail($slug);
+        }
+        if ($collection) {
+            return $this->collection_detail($slug);
         }
         if(isset($cat->slug) && $cat->slug == $slug)
         {
@@ -1944,14 +2264,63 @@ return redirect()->back()->with([
     
      public function faq(Request $request)
     {
-        $page = Pages::where('slug', 'faqs')->where('status', 1)->first();
-        if ($page) {
-            return $this->page_detail('faqs');
+        $storeId = \App\Support\CurrentStore::id();
+        $faq = collect();
+        if (Schema::hasTable('faq')) {
+            $q = DB::table('faq')->where('status', 1);
+            if ($storeId && Schema::hasColumn('faq', 'store_id')) {
+                $q->where(function ($inner) use ($storeId) {
+                    $inner->where('store_id', $storeId)->orWhereNull('store_id');
+                });
+            }
+            $faq = $q->orderBy('id')->get();
+        }
+        if ($faq->isEmpty() && Schema::hasTable('faqs')) {
+            $faq = DB::table('faqs')->where('status', 1)->orderBy('id')->get();
         }
 
-        $faq = DB::table('faqs')->get();
+        if ($faq->isEmpty()) {
+            $page = Pages::where('slug', 'faqs')->where('status', 1)->first()
+                ?: Pages::where('slug', 'like', 'faqs%')->where('status', 1)->first();
+            if ($page) {
+                return $this->page_detail($page->slug);
+            }
+        }
+
         Session::put('title', 'FAQ');
-        return view('front.faq', compact('faq'));
+        try {
+            return $this->view('faq', compact('faq'));
+        } catch (\Throwable $e) {
+            return view('front.faq', compact('faq'));
+        }
+    }
+
+    public function reviews(Request $request)
+    {
+        Session::put('title', 'Customer Reviews');
+
+        $reviews = collect();
+        if (Schema::hasTable('testimonials')) {
+            $reviews = \App\Models\Admins\Testimonial::query()
+                ->where(function ($q) {
+                    $q->where('status', 1)->orWhere('status', '1');
+                })
+                ->orderBy('sort')
+                ->orderBy('id')
+                ->get();
+        }
+
+        $avgStars = $reviews->isNotEmpty()
+            ? round((float) $reviews->avg(function ($row) {
+                return max(1, min(5, (int) ($row->stars ?: 5)));
+            }), 1)
+            : 0;
+
+        return $this->view('reviews', [
+            'reviews' => $reviews,
+            'reviewCount' => $reviews->count(),
+            'avgStars' => $avgStars,
+        ]);
     }
     // public function order(Request $request)
     // {
@@ -2024,10 +2393,11 @@ private function sendEmailWithSendGrid($toEmail, $toName, $subject, $content) {
 
     protected function resolvePaymentMethodTitle(Request $request): string
     {
-        if ($request->payment_method_id && Schema::hasTable('payment_methods')) {
-            $method = PaymentMethod::find($request->payment_method_id);
+        $id = $request->payment_method_id ?: $request->payment_method;
+        if ($id && Schema::hasTable('payment_methods')) {
+            $method = PaymentMethod::find($id);
             if ($method) {
-                return $method->title;
+                return $method->title ?? $method->name ?? 'Cash on Delivery';
             }
         }
 
@@ -2082,6 +2452,13 @@ private function sendEmailWithSendGrid($toEmail, $toName, $subject, $content) {
             $Order->address=$request->address;
             $Order->city=$request->city;
             $Order->payment_method = $paymentMethodTitle;
+            $Order->status = 0;
+            if (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'dstatus')) {
+                $Order->dstatus = 0;
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'is_read')) {
+                $Order->is_read = 0;
+            }
             
             $Order->amount=Session::get('cart')['amount'];
             $Order->save();
@@ -2129,6 +2506,13 @@ private function sendEmailWithSendGrid($toEmail, $toName, $subject, $content) {
             $Order->address=$request->address;
             $Order->city=$request->city;
             $Order->payment_method = $paymentMethodTitle;
+            $Order->status = 0;
+            if (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'dstatus')) {
+                $Order->dstatus = 0;
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'is_read')) {
+                $Order->is_read = 0;
+            }
            
             $Order->amount=Session::get('cart')['amount'];
             
@@ -2228,7 +2612,7 @@ private function sendEmailWithSendGrid($toEmail, $toName, $subject, $content) {
              $productt->product_quantity=$productt->product_quantity-$request->qty;
              $productt->update();
 
-            return redirect('/product/'.$productt->slug)->with([
+            return redirect(product_path($productt))->with([
                 'msg'=>'Order submit successfully',
                 'msg_type'=>'success',
             ]);
@@ -2242,6 +2626,8 @@ private function sendEmailWithSendGrid($toEmail, $toName, $subject, $content) {
             'email' => 'required|email|max:191',
             'review' => 'required|string|max:2000',
             'rating' => 'required|integer|min:1|max:5',
+            'city' => 'nullable|string|max:120',
+            'reviewImage' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:4096',
         ]);
 
         $product = Product::where('id', $request->pid)->where('status', 1)->first();
@@ -2260,15 +2646,18 @@ private function sendEmailWithSendGrid($toEmail, $toName, $subject, $content) {
         if (Schema::hasColumn('rating', 'store_id')) {
             $rating->store_id = (int) ($product->store_id ?: (\App\Support\CurrentStore::id() ?: 0));
         }
+        if (Schema::hasColumn('rating', 'city')) {
+            $rating->city = trim((string) $request->city);
+        }
         if ($request->hasFile('reviewImage') && Schema::hasColumn('rating', 'image')) {
-            $file = $request->file('reviewImage');
-            $filename = time() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('/images/reviews/'), $filename);
-            $rating->image = 'public/images/reviews/' . $filename;
+            $path = \App\Support\ProductImageProcessor::store($request->file('reviewImage'), 'images/reviews');
+            if ($path) {
+                $rating->image = $path;
+            }
         }
         $rating->save();
 
-        return redirect('/product/' . $product->slug)->with([
+        return redirect(product_url($product) . '#reviews')->with([
             'message' => 'Thanks! Your review is waiting for admin approval.',
             'msg_type' => 'success',
         ]);
@@ -2286,7 +2675,7 @@ private function sendEmailWithSendGrid($toEmail, $toName, $subject, $content) {
             $product = product::where(['id'=>$request->pid , 'status'=>1])->get();
             $pro = $product[0];
 
-            return redirect('/product/'.$product[0]->slug)->with([
+            return redirect(product_path($product[0]))->with([
                 'message'=>'Question submit successfully',
                 'msg_type'=>'success',
             ]);
@@ -2294,22 +2683,13 @@ private function sendEmailWithSendGrid($toEmail, $toName, $subject, $content) {
                 $product = product::where(['id'=>$request->pid , 'status'=>1])->get();
             $pro = $product[0];
 
-            return redirect('/product/'.$product[0]->slug)->with([
+            return redirect(product_path($product[0]))->with([
                 'message'=>'Please try Again!',
                 'msg_type'=>'success',
             ]);
             }
     }
     
-    public function trackorder(Request $request)
-    {
-        
-            $product = Order::where(['order_no'=>$request->num])->get();
-            $count = Order::where(['order_no'=>$request->num])->count();
-            Session::put('title','Track Order');
-            return view('front.track_order',compact('product','count'));
-    }
-
     public function get_selected_shap(Request $request)
     {
             $data=$request->data;
@@ -3023,7 +3403,8 @@ private function sendEmailWithSendGrid($toEmail, $toName, $subject, $content) {
                 }else{
                     $gallary = '';
                 }
-                $html .= '<div class="c-product-grid_item"><div class="c-product-grid_thumb-wrap"><a href="'.url('/').'/product/'.$product->slug.'" class="lrv-loop-product_link"><img src="/'.$product->image_one.'" class="c-product-grid_thumb"><img src="'.$gallary.'" class="c-product-grid_thumb product_grid_thumb_hover"></a><div class="c-product-grid_badges"></div><div class="c-product-grid_thumb-button-list"><button class="h-cb c-product-grid_thumb-button"><i class="ip-eye c-product-grid_icon"></i> <span class="c-product-grid_icon-text">Quick view</span></button> <button data-size="" class="js-wishlist-btn"><i class="ip-heart c-product-grid_icon"></i></button></div></div><a href="product/'.$product->slug.'" class="c-product-grid_atc"><span class="c-product-grid_atc-text">View Product</span></a><div class="c-product-grid_details"><div class="c-product-grid_title-wrap"><div class="c-product-grid_category-list"><a class="c-product-grid_category-item" href="/category/'.$cateslug.'">'.$catename.'</a></div><a href="product/'.$product->slug.'" class="product_link_link"><h2 class="lrv-loop-product_title">'.$product->product_name.'-'.$product->category_id.'</h2></a></div><div class="c-product-grid_price-wrap"><span class="price"><span class="lrv-Price-amount amount"><bdi><span class="lrv-Price-currencySymbol">$</span>'.$product->discount_price.'</bdi></span></span></div></div></div>';
+                $productLink = product_url($product);
+                $html .= '<div class="c-product-grid_item"><div class="c-product-grid_thumb-wrap"><a href="'.$productLink.'" class="lrv-loop-product_link"><img src="/'.$product->image_one.'" class="c-product-grid_thumb"><img src="'.$gallary.'" class="c-product-grid_thumb product_grid_thumb_hover"></a><div class="c-product-grid_badges"></div><div class="c-product-grid_thumb-button-list"><button class="h-cb c-product-grid_thumb-button"><i class="ip-eye c-product-grid_icon"></i> <span class="c-product-grid_icon-text">Quick view</span></button> <button data-size="" class="js-wishlist-btn"><i class="ip-heart c-product-grid_icon"></i></button></div></div><a href="'.$productLink.'" class="c-product-grid_atc"><span class="c-product-grid_atc-text">View Product</span></a><div class="c-product-grid_details"><div class="c-product-grid_title-wrap"><div class="c-product-grid_category-list"><a class="c-product-grid_category-item" href="/category/'.$cateslug.'">'.$catename.'</a></div><a href="'.$productLink.'" class="product_link_link"><h2 class="lrv-loop-product_title">'.$product->product_name.'-'.$product->category_id.'</h2></a></div><div class="c-product-grid_price-wrap"><span class="price"><span class="lrv-Price-amount amount"><bdi><span class="lrv-Price-currencySymbol">$</span>'.$product->discount_price.'</bdi></span></span></div></div></div>';
                 
             }
             // var_dump($html);
@@ -3397,13 +3778,16 @@ private function sendEmailWithSendGrid($toEmail, $toName, $subject, $content) {
 
     public function search_detail1($slug)
     {
-        // $brands=Brand::all();
-        $Slider=Slider::all();
-        $categories=Category::all();
-        // return $slug->input();
-        $rproducts = product::where('status',1)->where('product_name', 'like', '%'.$slug.'%')->get();
-        // $slug = $rproducts->slug;
-        $search = 1;
-        return view('theme1.search',compact('rproducts','categories','search'));
+        $query = trim(urldecode(str_replace('+', ' ', (string) $slug)));
+        if ($query === '') {
+            $query = trim((string) request('q', ''));
+        }
+        if ($query === '') {
+            return redirect('/');
+        }
+
+        request()->merge(['q' => $query]);
+
+        return $this->search_results(request());
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admins;
 
 use App\Models\Admins\Category;
+use App\Models\Admins\Collection;
 use App\Models\Admins\Box;
 use App\Models\Admins\Brand;
 use App\Models\Admins\Colors;
@@ -16,6 +17,7 @@ use App\Models\Admins\PaymentMethod;
 use App\Models\Admins\Contact;
 use App\Models\Admins\Faq;
 use App\Models\Admins\Gallerie;
+use App\Models\Admins\ProductShade;
 use App\Models\Admins\SubCategory;
 use App\Models\Admins\Admin;
 use App\Models\Admins\Blog_Category;
@@ -30,7 +32,10 @@ use App\Models\Admins\CategoriesToMeta;
 use App\Models\Admins\Coupon;
 use App\Models\Newsletter;
 use App\Http\Controllers\Controller;
+use App\Support\ProductFormValidation;
+use App\Support\ProductImageProcessor;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use DB;
 use Mail;
 use Intervention\Image\Facades\Image as ImageFacade;
@@ -61,6 +66,89 @@ class AdminController extends Controller
             abort(403, 'This record belongs to another store.');
         }
         return $model;
+    }
+
+    protected function postedHiddenId(Request $request): int
+    {
+        $posted = $request->input('hidden_id');
+        if ($posted !== null && $posted !== '' && (int) $posted > 0) {
+            return (int) $posted;
+        }
+        $routeId = $request->route('id');
+        if (is_numeric($routeId) && (int) $routeId > 0) {
+            return (int) $routeId;
+        }
+        return 0;
+    }
+
+    protected function uniqueNameInStore(string $table, Request $request, string $column = 'name')
+    {
+        $id = $this->postedHiddenId($request);
+        $storeId = StoreContext::id();
+
+        return [
+            'required',
+            'string',
+            'max:255',
+            function ($attribute, $value, $fail) use ($table, $column, $id, $storeId) {
+                $value = is_string($value) ? trim($value) : $value;
+                if ($value === '' || $value === null) {
+                    return;
+                }
+                try {
+                    $q = \DB::table($table)->where($column, $value);
+                    if ($storeId && Schema::hasColumn($table, 'store_id')) {
+                        $q->where('store_id', $storeId);
+                    }
+                    if ($id > 0) {
+                        $q->where('id', '<>', $id);
+                    }
+                    if ($q->exists()) {
+                        $fail('This '.$column.' is already used.');
+                    }
+                } catch (\Throwable $e) {
+                }
+            },
+        ];
+    }
+
+    protected function adminValidate(Request $request, array $rules)
+    {
+        $validator = \Validator::make($request->all(), $rules);
+        if ($validator->fails()) {
+            return redirect()->back()->withInput()->withErrors($validator)->with([
+                'msg' => $validator->errors()->first(),
+                'msg_type' => 'error',
+            ]);
+        }
+        return null;
+    }
+
+    protected function findOwnedOrNew(string $class, Request $request)
+    {
+        $id = $this->postedHiddenId($request);
+        if ($id > 0) {
+            $model = $this->assertStoreOwns($class::find($id));
+            if (!$model) {
+                return null;
+            }
+            return $model;
+        }
+        $model = new $class();
+        StoreContext::assignToModel($model);
+        return $model;
+    }
+
+    protected function adminSaveFailed(\Throwable $e)
+    {
+        \Log::error('admin save failed: '.$e->getMessage(), [
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ]);
+        return redirect()->back()->withInput()->with([
+            'msg' => 'Could not save. '.$e->getMessage(),
+            'msg_type' => 'error',
+        ]);
     }
 
     public function adminloginpage()
@@ -102,15 +190,92 @@ class AdminController extends Controller
         $edit=Admin::all();
         return view('admins.admin',compact('edit'));
     }
+
+    public function profile()
+    {
+        $admin = Session::get('admin');
+        if (!$admin || empty($admin->id)) {
+            return redirect(url('/admin/login'));
+        }
+        $fresh = Admin::find($admin->id);
+        if ($fresh) {
+            Session::put('admin', $fresh);
+            $admin = $fresh;
+        }
+        return view('admins.profile', compact('admin'));
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $sessionAdmin = Session::get('admin');
+        if (!$sessionAdmin || empty($sessionAdmin->id)) {
+            return redirect(url('/admin/login'));
+        }
+
+        $admin = Admin::find($sessionAdmin->id);
+        if (!$admin) {
+            return redirect(url('/admin/login'));
+        }
+
+        $request->validate([
+            'name' => 'required|string|max:120',
+            'email' => 'required|email|max:190|unique:admins,email,' . $admin->id,
+            'password' => 'nullable|string|min:6|confirmed',
+            'avatar' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif|max:2048',
+        ]);
+
+        $admin->name = trim((string) $request->input('name'));
+        $admin->email = strtolower(trim((string) $request->input('email')));
+
+        if ($request->boolean('remove_avatar') && !empty($admin->avatar)) {
+            $old = public_path(ltrim(str_replace('\\', '/', $admin->avatar), '/'));
+            if (is_file($old)) {
+                @unlink($old);
+            }
+            $admin->avatar = null;
+        }
+
+        if ($request->hasFile('avatar')) {
+            $dir = public_path('images/admins');
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0755, true);
+            }
+            if (!empty($admin->avatar)) {
+                $old = public_path(ltrim(str_replace('\\', '/', $admin->avatar), '/'));
+                if (is_file($old)) {
+                    @unlink($old);
+                }
+            }
+            $file = $request->file('avatar');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $name = 'admin_' . $admin->id . '_' . time() . '.' . $ext;
+            $file->move($dir, $name);
+            $admin->avatar = 'images/admins/' . $name;
+        }
+
+        if ($request->filled('password')) {
+            $admin->password = Hash::make($request->input('password'));
+        }
+
+        $admin->save();
+        Session::put('admin', $admin->fresh());
+
+        return redirect()->route('admins.profile')->with([
+            'msg' => 'Profile updated. Sidebar name and photo are updated.',
+            'msg_type' => 'success',
+        ]);
+    }
     
     function create_admin(Request $req)
     {
         $req->validate([
+            'name' => 'required|string|max:120',
             'email' => 'required|email|unique:admins,email',
             'password' => 'required|min:6'
         ]);
         
         $admin = new Admin();
+        $admin->name = trim((string) $req->name);
         $admin->email = $req->email;
         $admin->password = Hash::make($req->password);
         $admin->save();
@@ -124,14 +289,28 @@ class AdminController extends Controller
     function update_admin(Request $req)
     {
         $req->validate([
+            'name' => 'required|string|max:120',
             'email' => 'required|email|unique:admins,email,'.$req->id,
-            'password' => 'required|min:6'
+            'password' => 'nullable|min:6'
         ]);
         
         $admin = Admin::find($req->id);
+        if (!$admin) {
+            return redirect(route('admins.admin'))->with([
+                'msg' => 'Admin not found',
+                'msg_type' => 'error',
+            ]);
+        }
+        $admin->name = trim((string) $req->name);
         $admin->email = $req->email;
+        if ($req->filled('password')) {
         $admin->password = Hash::make($req->password);
+        }
         $admin->save();
+
+        if (Session::has('admin') && (int) Session::get('admin')->id === (int) $admin->id) {
+            Session::put('admin', $admin->fresh());
+        }
         
         return redirect(route('admins.admin'))->with([
             'msg'=>'Admin updated Successfully',
@@ -181,14 +360,19 @@ class AdminController extends Controller
     }
 
     public function dashboard(){
-        
-        $categories=Category::all();
-        $products=Product::all();
-        $rating=Rating::all();
-        $urreviews = $r = DB::table('rating')->where('is_read',0)->get();
-        $corders = Order::where('status',3)->get();
-        $unrorders = Order::where('status',0)->get();
-        return view('admins.dashboard',compact('categories','products','rating','corders','unrorders','urreviews'));
+        $cordersQ = DB::table('orders')->where('status', 2);
+        $unrordersQ = DB::table('orders')->whereIn('status', [0, 1]);
+        if (Schema::hasColumn('orders', 'store_id') && StoreContext::id()) {
+            $cordersQ->where('store_id', StoreContext::id());
+            $unrordersQ->where('store_id', StoreContext::id());
+        }
+        $corders = $cordersQ->count();
+        $unrorders = $unrordersQ->count();
+        $products = Product::count();
+        $categories = Category::count();
+        $rating = Rating::count();
+        $urreviews = Rating::where('is_read', 0)->count();
+        return view('admins.dashboard', compact('categories', 'products', 'rating', 'corders', 'unrorders', 'urreviews'));
     }
     
     public function boxs(Request $request,$id=0,$delete=null){
@@ -206,7 +390,7 @@ class AdminController extends Controller
         }
         if ($request->isMethod('post')) {
 
-            if($request->has('hidden_id')){
+            if($this->postedHiddenId($request) > 0){
                 
                 $category=Box::find($request->hidden_id);
                 $category->icon=$request->icon;
@@ -258,13 +442,23 @@ class AdminController extends Controller
             $edit=$this->assertStoreOwns(Brand::find($id));
         }
         if ($request->isMethod('post')) {
-            $request->validate([
-                'name'=>'required|unique:categories,name,'.$request->hidden_id,
-            ]);
+            $postedId = $this->postedHiddenId($request);
+            if (!$request->filled('name') && $postedId > 0) {
+                $existingName = optional(Brand::find($postedId))->name;
+                if ($existingName) {
+                    $request->merge(['name' => $existingName]);
+                }
+            }
+            if ($fail = $this->adminValidate($request, ['name' => $this->uniqueNameInStore('brands', $request)])) {
+                return $fail;
+            }
 
-            if($request->has('hidden_id')){
+            if($this->postedHiddenId($request) > 0){
                 
-                $category=$this->assertStoreOwns(Brand::find($request->hidden_id));
+                $category=$this->assertStoreOwns(Brand::find($this->postedHiddenId($request)));
+                if (!$category) {
+                    return redirect()->back()->with(['msg'=>'Brand not found.','msg_type'=>'error']);
+                }
                 $category->name=$request->name;
                 $category->status=$request->status;
                 $category->slug= strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $request->name)));
@@ -274,16 +468,7 @@ class AdminController extends Controller
                
                 $category->keywords=$tags;
                  $category->s_schema=$request->s_schema;
-               
-                
-                /*if(isset($request->image_one)){
-                    $imageone = $request->image_one;
-                    $pimage_name = time().$imageone->getClientOriginalName();
-                    $imageone->move(public_path('/images/category/'),$pimage_name);
-                    $category->image= 'public/images/category/'.$pimage_name;
-                }*/
-                
-                
+                $this->saveBrandLogo($request, $category);
                 $category->updated_at=Date('Y-m-d h:i:s');
                 $category->save();
                 
@@ -299,14 +484,8 @@ class AdminController extends Controller
                 $category->description=$request->description;
                 $tags = preg_replace('/\s+/', '-', $request->tags);
                
-                $category->keywords=$tags; 
-               
-                // if(isset($request->image_one)){
-                //     $imageone = $request->image_one;
-                //     $pimage_name = time().$imageone->getClientOriginalName();
-                //     $imageone->move(public_path('/images/category/'),$pimage_name);
-                //     $category->image= 'public/images/category/'.$pimage_name;
-                // }
+                $category->keywords=$tags;
+                $this->saveBrandLogo($request, $category);
                 $category->slug= strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $request->name)));
                 $category->updated_at=Date('Y-m-d h:i:s');
                 $category->save();
@@ -326,6 +505,32 @@ class AdminController extends Controller
         $categories = Brand::orderBy('id', 'desc')->get();
         return view('admins.brand',compact('categories','edit','seo'));
     }
+
+    private function saveBrandLogo(Request $request, Brand $brand): void
+    {
+        if (!$request->hasFile('image_one')) {
+            return;
+        }
+        $file = $request->file('image_one');
+        if (!$file || !$file->isValid()) {
+            return;
+        }
+        $ext = strtolower($file->getClientOriginalExtension() ?: '');
+        if ($ext === 'svg') {
+            $dir = public_path('images/brand');
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0755, true);
+            }
+            $name = time() . '.svg';
+            $file->move($dir, $name);
+            $brand->image = 'public/images/brand/' . $name;
+            return;
+        }
+        $path = ProductImageProcessor::store($file, 'images/brand');
+        if ($path) {
+            $brand->image = $path;
+        }
+    }
     public function category(Request $request,$id=0,$delete=null){
         $edit=null;
         $seo = null;
@@ -343,106 +548,72 @@ class AdminController extends Controller
             $edit=$this->assertStoreOwns(Category::find($id));
         }
         if ($request->isMethod('post')) {
-            $request->validate([
-                'name'=>'required|unique:categories,name,'.$request->hidden_id,
-            ]);
+            $postedId = $this->postedHiddenId($request);
 
-            if($request->has('hidden_id')){
-                
-                $category=$this->assertStoreOwns(Category::find($request->hidden_id));
-                $category->name=$request->name;
-                $category->status=$request->status;
-                $category->short_description=$request->short_description;
-                $category->sort=$request->sort ?? 0;
-                $category->home_sort=$request->home_sort ?? 0;
-                $category->slug= strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $request->name)));
-                /*if(isset($request->image_one)){
-                    $imageone = $request->image_one;
-                    $pimage_name = time().$imageone->getClientOriginalName();
-                    $imageone->move(public_path('/images/category/'),$pimage_name);
-                    $category->image= 'public/images/category/'.$pimage_name;
-                }*/
-                
-                if ($request->hasFile('image_one')) {
-                    $file = $request->file('image_one');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/category/'), $name);
-                
-                    $category['image'] = 'public/images/category/'.$name;
-                }
-                
-                $category->updated_at=Date('Y-m-d h:i:s');
-                $category->save();
-                
-                $seo = CategoriesToMeta::where('cid', '=',  $request->hidden_id)->first();
-            
-                if($seo){
-                    $seo->title = $request->stitle;
-                    $seo->description = $request->sdescription;
-                    $seo->keywords = $request->skeywords;
-                    $seo->save();
-                }else{
-                    $categoriesmeta = new CategoriesToMeta();
-                
-                    $categoriesmeta->cid = $category->id;
-                    $categoriesmeta->title = $request->stitle;
-                    $categoriesmeta->description = $request->sdescription;
-                    $categoriesmeta->keywords = $request->skeywords;
-                    $categoriesmeta->save();
-                }
-                
-                
-            }else{
-                
-                $category=new Category();
-                StoreContext::assignToModel($category);
-                $category->created_at=Date('Y-m-d h:i:s');
-                $category->name=$request->name;
-                $category->status=$request->status;
-                $category->short_description=$request->short_description;
-                $category->sort=$request->sort ?? 0;
-                $category->home_sort=$request->home_sort ?? 0;
-                $category->sort=$request->sort ?? 0;
-                // if(isset($request->image_one)){
-                //     $imageone = $request->image_one;
-                //     $pimage_name = time().$imageone->getClientOriginalName();
-                //     $imageone->move(public_path('/images/category/'),$pimage_name);
-                //     $category->image= 'public/images/category/'.$pimage_name;
-                // }
-                if ($request->hasFile('image_one')) {
-                    $file = $request->file('image_one');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/category/'), $name);
-                
-                    $category['image'] = 'public/images/category/'.$name;
-                }
-                $category->slug= strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $request->name)));
-                $category->updated_at=Date('Y-m-d h:i:s');
-                $category->save();
-                
-                $categoriesmeta = new CategoriesToMeta();
-            
-                $categoriesmeta->cid = $category->id;
-                $categoriesmeta->title = $request->stitle;
-                $categoriesmeta->description = $request->sdescription;
-                $categoriesmeta->keywords = $request->skeywords;
-                $categoriesmeta->save();
-                
-                
+            // Same name-empty workaround as brands (multipart POST can drop "name")
+            $postedName = trim((string) ($request->input('category_name') ?? $request->input('name') ?? ''));
+            if ($postedName === '' && $postedId > 0) {
+                $postedName = trim((string) (optional(Category::find($postedId))->name ?? ''));
             }
-            
-            
-           
+            if ($postedName !== '') {
+                $request->merge(['name' => $postedName]);
+            }
+
+            if ($fail = $this->adminValidate($request, ['name' => $this->uniqueNameInStore('categories', $request)])) {
+                return $fail;
+            }
+
+            try {
+                if ($postedId > 0) {
+                    $category = $this->assertStoreOwns(Category::find($postedId));
+                    if (!$category) {
+                        return redirect()->back()->with(['msg'=>'Category not found.','msg_type'=>'error']);
+                    }
+                } else {
+                    $category = new Category();
+                    StoreContext::assignToModel($category);
+                    $category->created_at = Date('Y-m-d h:i:s');
+                }
+
+                $category->name = $postedName;
+                $category->status = (int) $request->input('status', 1) === 1 ? 1 : 0;
+                $category->short_description = $request->input('short_description', $request->input('short_discriiption'));
+                $category->sort = (int) ($request->sort ?? 0);
+                $category->home_sort = (int) ($request->home_sort ?? 0);
+                if (Schema::hasColumn('categories', 'show_on_home')) {
+                    $category->show_on_home = $request->boolean('show_on_home') ? 1 : 0;
+                }
+                $category->slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $postedName))) ?: ('category-' . time());
+                $this->saveCategoryImage($request, $category);
+                $category->updated_at = Date('Y-m-d h:i:s');
+                $category->save();
+
+                $seoTitle = trim((string) $request->input('stitle', ''));
+                $seoDesc = trim((string) $request->input('sdescription', ''));
+                $seoKeys = trim((string) $request->input('skeywords', ''));
+                if ($seoTitle === '') {
+                    $seoTitle = $postedName;
+                }
+                if ($seoDesc === '') {
+                    $seoDesc = $postedName;
+                }
+                if ($seoKeys === '') {
+                    $seoKeys = $postedName;
+                }
+
+                $seoRow = CategoriesToMeta::where('cid', $category->id)->first();
+                if (!$seoRow) {
+                    $seoRow = new CategoriesToMeta();
+                    $seoRow->cid = $category->id;
+                }
+                $seoRow->title = $seoTitle;
+                $seoRow->description = $seoDesc;
+                $seoRow->keywords = $seoKeys;
+                $seoRow->save();
+            } catch (\Throwable $e) {
+                return $this->adminSaveFailed($e);
+            }
+
             return redirect(route('admins.category'))->with([
                 'msg'=>'Category Saved Successfully',
                 'msg_type'=>'success',
@@ -450,6 +621,80 @@ class AdminController extends Controller
         }
         $categories=Category::orderBy('sort', 'ASC')->orderBy('id', 'DESC')->get();
         return view('admins.category',compact('categories','edit','seo'));
+    }
+
+    private function saveCategoryImage(Request $request, Category $category): void
+    {
+        if (!$request->hasFile('image_one')) {
+            return;
+        }
+        $file = $request->file('image_one');
+        if (!$file || !$file->isValid()) {
+            return;
+        }
+        $path = ProductImageProcessor::store($file, 'images/category');
+        if ($path) {
+            $category->image = $path;
+        }
+    }
+
+    public function collection(Request $request, $id = 0, $delete = null)
+    {
+        $edit = null;
+        if (isset($delete) && $id > 0) {
+            $del = Collection::find($id);
+            $this->assertStoreOwns($del);
+            if ($del) {
+                $del->delete();
+            }
+            return redirect(route('admins.collection'))->with([
+                'msg' => 'Collection deleted successfully',
+                'msg_type' => 'success',
+            ]);
+        }
+        if ($id > 0 && !isset($delete)) {
+            $edit = $this->assertStoreOwns(Collection::find($id));
+        }
+        if ($request->isMethod('post')) {
+            if ($fail = $this->adminValidate($request, ['name' => $this->uniqueNameInStore('collections', $request)])) {
+                return $fail;
+            }
+
+            if ($this->postedHiddenId($request) > 0) {
+                $row = $this->assertStoreOwns(Collection::find($this->postedHiddenId($request)));
+                if (!$row) {
+                    return redirect()->back()->with(['msg'=>'Collection not found.','msg_type'=>'error']);
+                }
+            } else {
+                $row = new Collection();
+                StoreContext::assignToModel($row);
+            }
+
+            $row->name = $request->name;
+            $row->status = (int) $request->status;
+            $row->short_description = $request->short_description;
+            $row->sort = (int) ($request->sort ?? 0);
+            $row->home_sort = (int) ($request->home_sort ?? 0);
+            $row->show_on_home = $request->boolean('show_on_home') ? 1 : 0;
+            $row->slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $request->name)));
+
+            if ($request->hasFile('image_one')) {
+                $path = ProductImageProcessor::store($request->file('image_one'), 'images/collection');
+                if ($path) {
+                    $row->image = $path;
+                }
+            }
+
+            $row->save();
+
+            return redirect(route('admins.collection'))->with([
+                'msg' => 'Collection saved successfully',
+                'msg_type' => 'success',
+            ]);
+        }
+
+        $collections = Collection::orderBy('sort', 'ASC')->orderBy('id', 'DESC')->get();
+        return view('admins.collection', compact('collections', 'edit'));
     }
     
     public function colors(Request $request,$id=0,$delete=null){
@@ -466,12 +711,16 @@ class AdminController extends Controller
         }
         if ($request->isMethod('post')) {
 
-            $request->validate([
-                'name'=>'required|unique:categories,name,'.$request->hidden_id,
-            ]);
+            if ($fail = $this->adminValidate($request, ['name' => $this->uniqueNameInStore('colors', $request)])) {
+                return $fail;
+            }
 
-            if($request->has('hidden_id')){
-                $category=Colors::find($request->hidden_id);$category->name=$request->name;
+            if($this->postedHiddenId($request) > 0){
+                $category=Colors::find($this->postedHiddenId($request));
+                if (!$category) {
+                    return redirect()->back()->with(['msg'=>'Color not found.','msg_type'=>'error']);
+                }
+                $category->name=$request->name;
                 $category->updated_at=Date('Y-m-d h:i:s');
                 $category->save();
                 
@@ -510,12 +759,16 @@ class AdminController extends Controller
         }
         if ($request->isMethod('post')) {
 
-            $request->validate([
-                'name'=>'required|unique:categories,name,'.$request->hidden_id,
-            ]);
+            if ($fail = $this->adminValidate($request, ['name' => $this->uniqueNameInStore('shap', $request)])) {
+                return $fail;
+            }
 
-            if($request->has('hidden_id')){
-                $category=Shap::find($request->hidden_id);$category->name=$request->name;
+            if($this->postedHiddenId($request) > 0){
+                $category=Shap::find($this->postedHiddenId($request));
+                if (!$category) {
+                    return redirect()->back()->with(['msg'=>'Shape not found.','msg_type'=>'error']);
+                }
+                $category->name=$request->name;
                 $category->updated_at=Date('Y-m-d h:i:s');
                 $category->save();
                 
@@ -555,18 +808,18 @@ class AdminController extends Controller
         }
         if ($request->isMethod('post')) {
 
-            $request->validate([
-                'name'=>'required|unique:categories,name,'.$request->hidden_id,
-            ]);
+            if ($fail = $this->adminValidate($request, ['name' => $this->uniqueNameInStore('home_cats', $request)])) {
+                return $fail;
+            }
 
-            if($request->has('hidden_id')){
+            if($this->postedHiddenId($request) > 0){
                 $in = array(
                         'updated_at' => Date('Y-m-d h:i:s'),
                         'name' => $request->name,
                         'status' => $request->status,
                         'sort' => $request->sort,
                         );
-                $id = DB::table('home_cats')->where('id', $request->hidden_id)->update($in);
+                $id = DB::table('home_cats')->where('id', $this->postedHiddenId($request))->update($in);
                 
             }else{
                 $in = array(
@@ -606,16 +859,16 @@ class AdminController extends Controller
         }
         if ($request->isMethod('post')) {
 
-            $request->validate([
-                'name'=>'required|unique:categories,name,'.$request->hidden_id,
-            ]);
+            if ($fail = $this->adminValidate($request, ['name' => $this->uniqueNameInStore('calarity', $request)])) {
+                return $fail;
+            }
 
-            if($request->has('hidden_id')){
+            if($this->postedHiddenId($request) > 0){
                 $in = array(
                         'updated_at' => Date('Y-m-d h:i:s'),
                         'name' => $request->name,
                         );
-                $id = DB::table('calarity')->where('id', $request->hidden_id)->update($in);
+                $id = DB::table('calarity')->where('id', $this->postedHiddenId($request))->update($in);
                 
             }else{
                 $in = array(
@@ -651,12 +904,16 @@ class AdminController extends Controller
         }
         if ($request->isMethod('post')) {
 
-            $request->validate([
-                'name'=>'required|unique:categories,name,'.$request->hidden_id,
-            ]);
+            if ($fail = $this->adminValidate($request, ['name' => $this->uniqueNameInStore('size', $request)])) {
+                return $fail;
+            }
 
-            if($request->has('hidden_id')){
-                $category=Size::find($request->hidden_id);$category->name=$request->name;
+            if($this->postedHiddenId($request) > 0){
+                $category=Size::find($this->postedHiddenId($request));
+                if (!$category) {
+                    return redirect()->back()->with(['msg'=>'Size not found.','msg_type'=>'error']);
+                }
+                $category->name=$request->name;
                 $category->updated_at=Date('Y-m-d h:i:s');
                 $category->save();
                 
@@ -698,19 +955,19 @@ class AdminController extends Controller
         }
         if ($request->isMethod('post')) {
 
-            $request->validate([
-                'name'=>'required|unique:sub_categories,name,' . $request->hidden_id,
-                'category_id'=>'required',
-            ],['category_id.required'=> 'Category Must be Required']);
+            if ($fail = $this->adminValidate($request, [
+                'name' => $this->uniqueNameInStore('sub_categories', $request),
+                'category_id' => 'required',
+            ])) {
+                return $fail;
+            }
 
-            $request->validate([
-                'name'=>'required',
-                'category_id'=>'required',
-            ]);
-
-            if($request->has('hidden_id')){
+            if($this->postedHiddenId($request) > 0){
               
-                $category=SubCategory::find($request->hidden_id);
+                $category=SubCategory::find($this->postedHiddenId($request));
+                if (!$category) {
+                    return redirect()->back()->with(['msg'=>'Sub category not found.','msg_type'=>'error']);
+                }
                 $seo = CategoriesToMeta::where('id', '=',  $request->hidden_id)->first(); 
                 
                  
@@ -770,12 +1027,14 @@ class AdminController extends Controller
         }
         if ($request->isMethod('post')) {
 
-            $request->validate([
-                'code'=>'required|unique:coupons,code,'.$request->hidden_id,
-                'discount'=>'required',
-            ]);
+            if ($fail = $this->adminValidate($request, [
+                'code' => $this->uniqueNameInStore('coupons', $request, 'code'),
+                'discount' => 'required',
+            ])) {
+                return $fail;
+            }
 
-            if($request->has('hidden_id')){
+            if($this->postedHiddenId($request) > 0){
                 $coupon=Coupon::find($request->hidden_id);
             }else{
                 $coupon=new Coupon();
@@ -796,8 +1055,20 @@ class AdminController extends Controller
     
     public function products(Request $request,$id=0,$delete=null){
         
-        $products=Product::select('products.*')->orderBy('products.id','DESC')->get();
-        return view('admins.products',compact('products'));
+        $products = Product::with('category:id,name')
+            ->orderBy('products.id', 'DESC')
+            ->get([
+                'products.id',
+                'products.product_name',
+                'products.slug',
+                'products.image_one',
+                'products.category_id',
+                'products.selling_price',
+                'products.discount_price',
+                'products.product_quantity',
+                'products.status',
+            ]);
+        return view('admins.products', compact('products'));
     }
     
     
@@ -859,6 +1130,32 @@ $ret = $query->offset($start)->limit($length)->get();
     
     public function review(Request $request,$id=0,$delete=null){
         $storeId = StoreContext::id();
+        if ($request->isMethod('post') && $request->filled('review_id')) {
+            $row = $this->assertStoreOwns(Rating::find($request->input('review_id')));
+            if ($row) {
+                if (Schema::hasColumn('rating', 'city')) {
+                    $row->city = trim((string) $request->input('city', ''));
+                }
+                if (Schema::hasColumn('rating', 'show_on_home')) {
+                    $row->show_on_home = $request->boolean('show_on_home') ? 1 : 0;
+                }
+                if ($request->hasFile('image') && Schema::hasColumn('rating', 'image')) {
+                    $path = ProductImageProcessor::store($request->file('image'), 'images/reviews');
+                    if ($path) {
+                        $row->image = $path;
+                    }
+                }
+                $row->save();
+                return redirect()->route('admins.review')->with([
+                    'msg' => 'Review updated.',
+                    'msg_type' => 'success',
+                ]);
+            }
+            return redirect()->route('admins.review')->with([
+                'msg' => 'Review not found.',
+                'msg_type' => 'error',
+            ]);
+        }
         $query = Rating::query()->orderByDesc('id');
         if ($storeId && Schema::hasColumn('rating', 'store_id')) {
             $query->withoutStore()->where('store_id', $storeId);
@@ -894,221 +1191,196 @@ $ret = $query->offset($start)->limit($length)->get();
         return view('admins.msections',compact('pages'));
     }
     
-    public function setting(Request $request,$id=0,$delete=null){
-        if ($request->isMethod('post')){
-            // dd($request);
-            if($request->hidden_id){
-                
-                $setting=Setting::find($request->hidden_id);
-                
-                // if(isset($request->logo1)){
-                //     $imageone = $request->logo1;
-                //     $pimage_name = time().$imageone->getClientOriginalName();
-                //     $imageone->move(public_path('/images/'),$pimage_name);
-                //     $setting->logo1 = 'public/images/'.$pimage_name;
-                // }
-                
-                if ($request->hasFile('logo1')) {
-                    $file = $request->file('logo1');
-                    $extension = strtolower($file->getClientOriginalExtension() ?: 'webp');
-                    $name = time() . '_favicon.' . $extension;
-                    $file->move(public_path('images'), $name);
-                    $setting->logo1 = 'public/images/' . $name;
-                }
+    public function setting(Request $request, $section = null)
+    {
+        $sections = ['general', 'homepage', 'social', 'seo', 'permalinks', 'theme'];
+        $edit = $this->resolveStoreSetting();
+        $themes = \App\Support\ThemeRegistry::all();
 
-               if ($request->hasFile('wlogo')) {
-                    $file = $request->file('wlogo');
-                    $extension = strtolower($file->getClientOriginalExtension() ?: 'webp');
-                    $name = time() . '_wlogo.' . $extension;
-                    $file->move(public_path('images'), $name);
-                    $setting->wlogo = 'public/images/' . $name;
-                }
+        if ($section === null || $section === '' || $section === '0') {
+            return view('admins.settings.index', compact('edit'));
+        }
 
-               if ($request->hasFile('logo')) {
-                    $file = $request->file('logo');
-                    $extension = strtolower($file->getClientOriginalExtension() ?: 'webp');
-                    $name = time() . '_logo.' . $extension;
-                    $file->move(public_path('images'), $name);
-                    $setting->logo = 'public/images/' . $name;
+        if (!in_array($section, $sections, true)) {
+            return redirect()->route('admins.setting');
+        }
+
+        if ($request->isMethod('post')) {
+            if (!$edit || !$edit->id) {
+                return redirect()->route('admins.setting')->with([
+                    'msg' => 'Settings record not found.',
+                    'msg_type' => 'danger',
+                ]);
+            }
+
+            try {
+                $this->saveSettingSection($request, $edit, $section);
+            } catch (\Throwable $e) {
+                return $this->adminSaveFailed($e);
+            }
+
+            return redirect()->route('admins.setting.section', $section)->with([
+                'msg' => 'Settings saved.',
+                'msg_type' => 'success',
+            ]);
+        }
+
+        $themeId = \App\Support\ThemeSettings::assignedThemeId();
+        $themeSchema = \App\Support\ThemeRegistry::schema($themeId);
+        $themeValues = \App\Support\ThemeSettings::values();
+        return view('admins.settings.' . $section, compact('edit', 'themes', 'section', 'themeId', 'themeSchema', 'themeValues'));
+    }
+
+    private function resolveStoreSetting()
+    {
+        $edit = null;
+        $storeId = StoreContext::id();
+        if ($storeId && Schema::hasColumn('setting', 'store_id')) {
+            $edit = Setting::where('store_id', $storeId)->orderBy('id')->first();
+            if (empty($edit)) {
+                $base = Setting::orderBy('id')->first();
+                $edit = $base ? $base->replicate() : new Setting();
+                $edit->store_id = $storeId;
+                $edit->save();
+            }
+            return $edit;
+        }
+        if (empty($edit)) {
+            $edit = Setting::orderBy('id')->first();
+        }
+        return $edit;
+    }
+
+    private function saveSettingSection(Request $request, Setting $setting, string $section): void
+    {
+        $uploadImage = function (string $field, string $prefix = '') use ($request, $setting) {
+            if (!$request->hasFile($field)) {
+                return;
+            }
+            $file = $request->file($field);
+            $ext = strtolower($file->getClientOriginalExtension() ?: '');
+            if ($ext === 'svg') {
+                $name = time() . ($prefix ? '_' . $prefix : '') . '.svg';
+                $file->move(public_path('images'), $name);
+                $setting->{$field} = 'public/images/' . $name;
+                return;
+            }
+            $path = ProductImageProcessor::store($file, 'images', time() . ($prefix ? '_' . $prefix : ''));
+            if ($path) {
+                $setting->{$field} = $path;
+            }
+        };
+
+        if ($section === 'general') {
+            $uploadImage('logo1', 'favicon');
+            $uploadImage('wlogo', 'wlogo');
+            $uploadImage('logo', 'logo');
+            foreach ([
+                'shipping_charges', 'site_title', 'email', 'phone', 'whatsapp',
+                'dir_link', 'track_order_link', 'about_us_link', 'contact_us_link', 'welcome_message',
+            ] as $col) {
+                if ($request->has($col)) {
+                    $setting->{$col} = $request->input($col);
                 }
-                
-                // if(isset($request->homepage_image_one)){
-                //     $imageone = $request->homepage_image_one;
-                //     $pimage_name = time().$imageone->getClientOriginalName();
-                //     $imageone->move(public_path('/images/'),$pimage_name);
-                //     $setting->homepage_image_one = 'public/images/'.$pimage_name;
-                // }
-                
-                if ($request->hasFile('homepage_image_one')) {
-                    $file = $request->file('homepage_image_one');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/'), $name);
-                
-                    $setting['homepage_image_one'] = 'public/images/'.$name;
+            }
+            foreach (['topbar_1', 'topbar_2', 'topbar_3'] as $col) {
+                if ($request->has($col) && Schema::hasColumn('setting', $col)) {
+                    $setting->{$col} = $request->input($col);
                 }
-                
-                // if(isset($request->homepage_image_two)){
-                //     $imageone = $request->homepage_image_two;
-                //     $pimage_name = time().$imageone->getClientOriginalName();
-                //     $imageone->move(public_path('/images/'),$pimage_name);
-                //     $setting->homepage_image_two = 'public/images/'.$pimage_name;
-                // }
-                
-                if ($request->hasFile('homepage_image_two')) {
-                    $file = $request->file('homepage_image_two');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/'), $name);
-                
-                    $setting['homepage_image_two'] = 'public/images/'.$name;
+            }
+        }
+
+        if ($section === 'homepage') {
+            $themeId = \App\Support\ThemeSettings::assignedThemeId();
+            if ($themeId === 5) {
+                $files = [];
+                foreach ((array) $request->file('ts', []) as $key => $file) {
+                    if ($file) {
+                        $files[$key] = $file;
+                    }
                 }
-                
-                // if(isset($request->homepage_image_3)){
-                //     $imageone = $request->homepage_image_3;
-                //     $pimage_name = time().$imageone->getClientOriginalName();
-                //     $imageone->move(public_path('/images/'),$pimage_name);
-                //     $setting->homepage_image_3 = 'public/images/'.$pimage_name;
-                // } 
-                
-                if ($request->hasFile('homepage_image_3')) {
-                    $file = $request->file('homepage_image_3');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/'), $name);
-                
-                    $setting['homepage_image_3'] = 'public/images/'.$name;
+                \App\Support\ThemeSettings::save(
+                    (array) $request->input('ts', []),
+                    \App\Support\StoreContext::store(),
+                    $files
+                );
+            }
+            foreach ([
+                'homepage_image_one', 'homepage_image_two', 'homepage_image_3',
+                'homepage_image_4', 'homepage_image_5', 'homepage_image_6',
+            ] as $field) {
+                $uploadImage($field);
+            }
+            foreach ([
+                'homepage_img1d', 'homepage_img2d', 'homepage_img3d',
+                'homepage_img4d', 'homepage_img5d', 'homepage_img6d',
+                'homepage_footer', 'news_text',
+            ] as $col) {
+                if ($request->has($col)) {
+                    $setting->{$col} = $request->input($col);
                 }
-                
-                // if(isset($request->homepage_image_4)){
-                //     $imageone = $request->homepage_image_4;
-                //     $pimage_name = time().$imageone->getClientOriginalName();
-                //     $imageone->move(public_path('/images/'),$pimage_name);
-                //     $setting->homepage_image_4 = 'public/images/'.$pimage_name;
-                // }
-                
-                if ($request->hasFile('homepage_image_4')) {
-                    $file = $request->file('homepage_image_4');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/'), $name);
-                
-                    $setting['homepage_image_4'] = 'public/images/'.$name;
+            }
+            if ($request->has('footer')) {
+                $setting->footer_text = $request->input('footer');
+            }
+        }
+
+        if ($section === 'social') {
+            foreach (['instagram', 'facebook', 'twitter', 'tiktok', 'pinterest', 'youtube'] as $col) {
+                if ($request->has($col)) {
+                    $setting->{$col} = $request->input($col);
                 }
-                
-                if ($request->hasFile('homepage_image_5')) {
-                    $file = $request->file('homepage_image_5');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/'), $name);
-                
-                    $setting['homepage_image_5'] = 'public/images/'.$name;
+            }
+        }
+
+        if ($section === 'seo') {
+            foreach (['title', 'description', 'keywords', 'head_scripts'] as $col) {
+                if ($request->has($col)) {
+                    $setting->{$col} = $request->input($col);
                 }
-                
-                if ($request->hasFile('homepage_image_6')) {
-                    $file = $request->file('homepage_image_6');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/'), $name);
-                
-                    $setting['homepage_image_6'] = 'public/images/'.$name;
+            }
+        }
+
+        if ($section === 'permalinks') {
+            if (Schema::hasColumn('setting', 'product_url_prefix') && $request->has('product_url_prefix')) {
+                $setting->product_url_prefix = \App\Support\StorefrontPermalinks::normalizeProduct($request->input('product_url_prefix'));
+            }
+            if (Schema::hasColumn('setting', 'category_url_prefix') && $request->has('category_url_prefix')) {
+                $setting->category_url_prefix = \App\Support\StorefrontPermalinks::normalizeCategory($request->input('category_url_prefix'));
+            }
+            if (Schema::hasColumn('setting', 'collection_url_prefix') && $request->has('collection_url_prefix')) {
+                $setting->collection_url_prefix = \App\Support\StorefrontPermalinks::normalizeCollection($request->input('collection_url_prefix'));
+            }
+            if (Schema::hasColumn('setting', 'page_url_prefix') && $request->has('page_url_prefix')) {
+                $setting->page_url_prefix = \App\Support\StorefrontPermalinks::normalizePage($request->input('page_url_prefix'));
+            }
+            \App\Support\StorefrontPermalinks::clearCache();
+        }
+
+        if ($section === 'theme') {
+            foreach (['primary_color', 'navigation_color', 'button_color', 'theme_style'] as $col) {
+                if ($request->has($col)) {
+                    $setting->{$col} = $request->input($col);
                 }
-                
-                
-               
-                $setting->welcome_message=$request->welcome_message;
-                $setting->email=$request->email;
-                $setting->phone=$request->phone;
-                $setting->whatsapp=$request->whatsapp;
-                $setting->track_order_link=$request->track_order_link;
-                $setting->about_us_link=$request->about_us_link;
-                $setting->contact_us_link=$request->contact_us_link;
-                $setting->site_title=$request->site_title;
-                $setting->title=$request->title;
-                $setting->description=$request->description;
-                $setting->keywords=$request->keywords;
-                 
-                
-               
-                $setting->phonetwo=$request->phonetwo;
-                $setting->instagram=$request->instagram;
-                $setting->dir_link=$request->dir_link;
-                $setting->facebook=$request->facebook;
-                $setting->twitter=$request->twitter;
-                $setting->tiktok=$request->tiktok;
-                $setting->pinterest=$request->pinterest;
-                $setting->youtube=$request->youtube;
-                
-                $setting->homepage_footer=$request->homepage_footer;
-                $setting->homepage_img1d=$request->homepage_img1d;
-                $setting->homepage_img2d=$request->homepage_img2d;
-                $setting->homepage_img3d=$request->homepage_img3d;
-                $setting->homepage_img4d=$request->homepage_img4d;
-                $setting->homepage_img5d=$request->homepage_img5d;
-                $setting->homepage_img6d=$request->homepage_img6d;
-                $setting->shipping_charges=$request->shipping_charges;
-                $setting->footer_text=$request->footer;
-                $setting->news_text=$request->news_text;
-                $setting->primary_color=$request->primary_color;
-                $setting->navigation_color=$request->navigation_color;
-                $setting->button_color=$request->button_color;
-                $setting->theme_style=$request->theme_style;
-                $setting->active_theme = $request->active_theme ?? 2;
-                if (Schema::hasColumn('setting', 'home_layout')) {
+            }
+            if ($request->has('active_theme')) {
+                $setting->active_theme = $request->input('active_theme') ?? 2;
+            }
+            if (Schema::hasColumn('setting', 'home_layout') && $request->has('home_layout')) {
                     $allowedHomes = \App\Support\ThemeRegistry::homeIds((int) $setting->active_theme);
                     $setting->home_layout = in_array((int) $request->home_layout, $allowedHomes, true)
                         ? (int) $request->home_layout
                         : ($allowedHomes[0] ?? 1);
                 }
-                $setting->head_scripts=$request->head_scripts;
-                $setting->save();
 
                 $currentStore = StoreContext::store() ?: \App\Support\CurrentStore::get();
                 if ($currentStore && in_array((int) $setting->active_theme, storefront_theme_ids(), true)) {
                     $currentStore->active_theme = (int) $setting->active_theme;
                     $currentStore->save();
-                }
-
-                return redirect('/admin/setting')->with([
-                    'msg' => 'Settings updated successfully.',
-                    'msg_type' => 'success',
-                ]);
             }
         }
-        
-        $storeId = StoreContext::id();
-        if ($storeId && Schema::hasColumn('setting', 'store_id')) {
-            $edit = Setting::where('store_id', $storeId)->orderBy('id')->first();
-        }
-        if (empty($edit)) {
-            $edit = Setting::where('id', '=', '1')->first();
-        }
-        $themes = \App\Support\ThemeRegistry::all();
-        return view('admins.setting', compact('edit', 'themes'));
+
+        $setting->save();
     }
 
     public function themeSettings(Request $request)
@@ -1122,7 +1394,13 @@ $ret = $query->offset($start)->limit($length)->get();
         }
 
         if ($request->isMethod('post')) {
-            \App\Support\ThemeSettings::save((array) $request->input('ts', []), $store);
+            $files = [];
+            foreach ((array) $request->file('ts', []) as $key => $file) {
+                if ($file) {
+                    $files[$key] = $file;
+                }
+            }
+            \App\Support\ThemeSettings::save((array) $request->input('ts', []), $store, $files);
             return redirect('/admin/theme-settings')->with([
                 'msg' => 'Theme settings saved for this store only.',
                 'msg_type' => 'success',
@@ -1185,42 +1463,55 @@ $ret = $query->offset($start)->limit($length)->get();
     }
     
     public function orders(Request $request){
-        $ordersQuery = DB::table('orders')->where('status',1)->orderBy('id','DESC');
+        // Checkout saves new orders as status=0 (pending). Status=1 is also open.
+        $ordersQuery = DB::table('orders')
+            ->whereIn('status', [0, 1])
+            ->orderBy('id', 'DESC');
         if (Schema::hasColumn('orders', 'store_id') && StoreContext::id()) {
             $ordersQuery->where('store_id', StoreContext::id());
         }
         $orders = $ordersQuery->get();
         if (Schema::hasColumn('orders', 'is_read')) {
-            $mark = DB::table('orders');
+            $mark = DB::table('orders')->whereIn('status', [0, 1]);
             if (Schema::hasColumn('orders', 'store_id') && StoreContext::id()) {
                 $mark->where('store_id', StoreContext::id());
             }
             $mark->update(['is_read' => 1]);
         }
-        return view('admins.orders',compact('orders'));
-        
+        return view('admins.orders', compact('orders'));
     }
     
     
     
     public function delete_order(Request $request){
         $ids = $request->input('id', []);
-
-        Order::whereIn('id', $ids)->delete();
+        if (!is_array($ids)) {
+            $ids = [$ids];
+        }
+        $ids = array_filter(array_map('intval', $ids));
+        if ($ids) {
+            $q = DB::table('orders')->whereIn('id', $ids);
+            if (Schema::hasColumn('orders', 'store_id') && StoreContext::id()) {
+                $q->where('store_id', StoreContext::id());
+            }
+            $q->delete();
+        }
         return redirect()->back()->with([
             'msg'=>'Selected records deleted successfully.',
             'msg_type'=>'success',
         ]);
-
-        
     }
      public function contact(Request $request){
         $orders=Contact::orderBy('id','DESC')->get();
         return view('admins.contact',compact('orders'));
     }
     public function complete_orders(Request $request){
-        $orders=Order::where('status','2')->orderBy('id','DESC')->get();
-        return view('admins.corder',compact('orders'));
+        $ordersQuery = DB::table('orders')->where('status', 2)->orderBy('id', 'DESC');
+        if (Schema::hasColumn('orders', 'store_id') && StoreContext::id()) {
+            $ordersQuery->where('store_id', StoreContext::id());
+        }
+        $orders = $ordersQuery->get();
+        return view('admins.corder', compact('orders'));
     }
     
     public function product_form(Request $request,$id=0)
@@ -1228,43 +1519,153 @@ $ret = $query->offset($start)->limit($length)->get();
         //  dd($request);
         $edit=null;
         if ($request->isMethod('post')){
-            
-            if($request->colors !== null){
-                if(count($request->colors) > 1){
-                    $allcolors = implode(",",$request->colors);   
-                }else{
-                    // $allcolors = $request->colors;    
-                    $allcolors = implode(",",$request->colors);   
+          try {
+            $hiddenId = (int) ($request->input('hidden_id') ?: $id);
+            if ($hiddenId > 0 && $request->hasFile('image_one') && (
+                $request->input('_images_only') === '1'
+                || trim((string) $request->input('product_name', '')) === ''
+            )) {
+                $product = $this->assertStoreOwns(Product::find($hiddenId));
+                if ($product) {
+                    $this->storeUploadedProductImages($request, $product, $hiddenId);
+                    $product->save();
+                    if ($this->productFormWantsJson($request)) {
+                        return response()->json([
+                            'ok' => true,
+                            'id' => (int) $product->id,
+                            'image' => (string) $product->image_one,
+                        ]);
+                    }
                 }
-                
+            }
+            $postedKeys = array_values(array_diff($request->keys(), ['_token']));
+            $contentLength = (int) $request->server('CONTENT_LENGTH', 0);
+            $productName = trim((string) $request->input('product_name', ''));
+
+            $this->mergeProductFormSnapshot($request);
+
+            $postMax = $this->phpIniBytes('post_max_size');
+            if ($postedKeys === [] && $contentLength > 0 && $this->productFormValueMissing($request, 'product_name')) {
+                $payload = [
+                    'msg' => 'Upload too large for server (PHP post_max_size '.$this->formatBytes($postMax).'). Save the product first, then add images on Edit.',
+                    'msg_type' => 'error',
+                    'product_form_restore_hint' => true,
+                ];
+                if ($this->productFormWantsJson($request)) {
+                    return response()->json(['ok' => false] + $payload, 422);
+                }
+                return redirect()->back()->withInput()->with($payload);
+            }
+            if ($postMax > 0 && $contentLength > $postMax && $this->productFormValueMissing($request, 'product_name')) {
+                $payload = [
+                    'msg' => 'Total upload exceeds server limit ('.$this->formatBytes($postMax).'). Save without images first, then add photos on Edit.',
+                    'msg_type' => 'error',
+                    'product_form_restore_hint' => true,
+                ];
+                if ($this->productFormWantsJson($request)) {
+                    return response()->json(['ok' => false] + $payload, 422);
+                }
+                return redirect()->back()->withInput()->with($payload);
+            }
+
+            // Legacy gallery preview stuffed base64 into a text field; drop it so validation/POST limits stay sane.
+            if ($request->has('gallary_images') && !is_array($request->input('gallary_images'))) {
+                $request->request->remove('gallary_images');
+            }
+
+            $hiddenId = (int) ($request->input('hidden_id') ?: $id);
+
+            $backfilledCore = $this->backfillProductFormCore($request, $hiddenId);
+            if ($backfilledCore >= 4 && $contentLength > 512000) {
+                session()->flash('msg', 'Some form fields were too large to upload. Core product data was kept from the last save. Try again without adding large gallery images at once.');
+                session()->flash('msg_type', 'warning');
+            }
+
+            $isCreate = $hiddenId <= 0;
+
+            $validator = ProductFormValidation::makeValidator($request);
+
+            if ($validator->fails()) {
+                $fileKeys = array_keys($request->allFiles());
+                $flashInput = $request->except(array_merge($fileKeys, ['gallary_images']));
+
+                $errorLines = $validator->errors()->all();
+                $msg = $errorLines !== []
+                    ? implode(' ', array_slice($errorLines, 0, 4))
+                    : 'Please fix the highlighted fields. Nothing was saved.';
+
+                if ($this->productFormWantsJson($request)) {
+                    return response()->json([
+                        'ok' => false,
+                        'msg' => $msg,
+                        'errors' => $validator->errors()->toArray(),
+                        'input' => $flashInput,
+                    ], 422);
+                }
+
+                $response = redirect()->back()
+                    ->withErrors($validator)
+                    ->withInput($flashInput)
+                    ->with([
+                        'msg' => $msg,
+                        'msg_type' => 'error',
+                    ]);
+
+                $coreMissing = $this->productFormValueMissing($request, 'product_name')
+                    || $this->productFormValueMissing($request, 'slug')
+                    || $this->productFormValueMissing($request, 'selling_price')
+                    || $this->productFormValueMissing($request, 'category_id');
+                if ($isCreate && $coreMissing && ($contentLength > 8192 || count($postedKeys) <= 8)) {
+                    $response->with('product_form_restore_hint', true);
+                }
+
+                return $response;
+            }
+
+            $productName = trim((string) $request->input('product_name', ''));
+
+            if($request->colors !== null){
+                $colorsInput = $request->colors;
+                if (!is_array($colorsInput)) {
+                    $colorsInput = [$colorsInput];
+                }
+                $allcolors = implode(',', array_filter($colorsInput, function ($v) {
+                    return $v !== null && $v !== '';
+                }));
             }else{
                 $allcolors = '';
             }
             $home_cats = '';
             if($request->home_cats !== null){
-                if(count($request->home_cats) > 1){
-                    $home_cats = implode(",",$request->home_cats);   
-                }else{
-                    // $allcolors = $request->colors;    
-                    $home_cats = implode(",",$request->home_cats);   
+                $homeCatsInput = $request->home_cats;
+                if (!is_array($homeCatsInput)) {
+                    $homeCatsInput = [$homeCatsInput];
                 }
-                
-            }else{
-                $allcolors = '';
+                $home_cats = implode(',', array_filter($homeCatsInput, function ($v) {
+                    return $v !== null && $v !== '';
+                }));
             }
-            
-            if($request->category_id !== null){
-                
-                $cats = $request->category_id;
-                
-            }else{
-                $cats = '';
+
+            $categoryInput = $request->category_id;
+            if (is_array($categoryInput)) {
+                $categoryInput = reset($categoryInput);
             }
-            
-            
-            if($request->hidden_id){
+            $cats = ($categoryInput === null || $categoryInput === '') ? null : (int) $categoryInput;
+
+            $intOrNull = function ($value) {
+                if (is_array($value)) {
+                    $value = reset($value);
+                }
+                if ($value === null || $value === '') {
+                    return null;
+                }
+                return is_numeric($value) ? 0 + $value : $value;
+            };
+
+            $hiddenId = (int) ($request->hidden_id ?: $id);
+            if($hiddenId > 0){
                 // dd($_REQUEST);
-                $product=$this->assertStoreOwns(Product::find($request->hidden_id));
+                $product=$this->assertStoreOwns(Product::find($hiddenId));
                 if (!$product) {
                     return redirect(route('admins.products'))->with(['msg'=>'Product not found','msg_type'=>'error']);
                 }
@@ -1277,39 +1678,67 @@ $ret = $query->offset($start)->limit($length)->get();
                 // }
                 
                 if ($request->hasFile('image_one')) {
-                    $file = $request->file('image_one');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'avif';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/products/'), $name);
-                
-                    $product['image_one'] = 'public/images/products/'.$name;
+                    $path = ProductImageProcessor::store($request->file('image_one'), 'images/products');
+                    if ($path) {
+                        $product['image_one'] = $path;
+                    }
                 }
                 
-                $product->category_id=$cats;
-                $product->product_name=$request->product_name;
-                $product->product_details=$request->product_details;
-                $product->add_info=$request->add_info;
-                
-                $product->short_discriiption=$request->short_discriiption;
-                $product->tags = trim((string) preg_replace('/\s*,\s*/', ',', str_replace('-', ' ', (string) $request->tags)));
-                $product->shipping_price=$request->shipping_price;
-                $product->slug=$request->slug;
-                $product->brand=$request->brand;
-                $product->ptype=$request->ptype;
-                $product->subcategory_id=$request->subcategory_id;
+                $product->category_id = $cats !== null ? $cats : $product->category_id;
+                $product->product_name = $productName;
+                if ($request->product_details !== null) {
+                    $product->product_details = $request->product_details;
+                }
+                if ($request->add_info !== null) {
+                    $product->add_info = $request->add_info;
+                }
+                if ($request->short_discriiption !== null) {
+                    $product->short_discriiption = $request->short_discriiption;
+                }
+                if ($request->tags !== null) {
+                    $product->tags = trim((string) preg_replace('/\s*,\s*/', ',', str_replace('-', ' ', (string) $request->tags)));
+                }
+                $shipping = $intOrNull($request->shipping_price);
+                if ($shipping !== null) {
+                    $product->shipping_price = $shipping;
+                }
+                $slug = trim((string) $request->input('slug', ''));
+                if ($slug !== '') {
+                    $product->slug = $slug;
+                }
+                $brand = $intOrNull($request->brand);
+                if ($brand !== null) {
+                    $product->setAttribute('brand', $brand);
+                }
+                if ($request->ptype !== null) {
+                    $product->ptype = $request->ptype;
+                }
+                $subcat = $intOrNull($request->subcategory_id);
+                if ($subcat !== null) {
+                    $product->subcategory_id = $subcat;
+                }
                 if(isset($home_cats))
                 $product->home_cats=$home_cats;
                 else
-                $product->home_cats='';
-                $product->selling_price=$request->selling_price;
-                $product->discount_price=$request->discount_price;
-                $product->product_quantity=$request->product_quantity;
-                $product->size=$request->size;
-                $product->made_in=$request->made_in;
+                $product->home_cats=$product->home_cats ?: '';
+                $selling = $intOrNull($request->selling_price);
+                if ($selling !== null) {
+                    $product->selling_price = $selling;
+                }
+                $discount = $intOrNull($request->discount_price);
+                if ($discount !== null) {
+                    $product->discount_price = $discount;
+                }
+                $qty = $intOrNull($request->product_quantity);
+                if ($qty !== null) {
+                    $product->product_quantity = $qty;
+                }
+                if ($request->size !== null) {
+                    $product->size = $request->size;
+                }
+                if ($request->made_in !== null) {
+                    $product->made_in = $request->made_in;
+                }
                 $product->main_slider=isset($request->main_slider) ? 1 : 0;
                 $product->hot_deal=isset($request->hot_deal) ? 1 : 0;
                 $product->New_Arrival=isset($request->New_Arrival) ? 1 : 0;
@@ -1319,26 +1748,18 @@ $ret = $query->offset($start)->limit($length)->get();
                 $product->hot_new=isset($request->hot_new) ? 1 : 0;
                 $product->Sale=isset($request->Sale) ? 1 : 0;
                 $product->status=1;
+                $this->applyProductPdpFields($request, $product);
                 
                 // dd($request->short_discriiption);
                 $product->save();
+                $this->syncProductShades($request, $product->id);
+                $this->syncProductFaqs($request, $product->id);
                 
                 // dd($request->gallary_images);
                 
                  if ($request->hasFile('gallary_images')) {
                 foreach ($request->file('gallary_images') as $image) {
-                    $extension = $image->getClientOriginalExtension();
-                    $extension = 'avif';
-                    
-                    $filename = time() . '_' . uniqid() . '.' . $extension;
-                    
-                    
-                    $image->move(public_path('gallery/'), $filename);
-                    
-                Gallerie::create([
-                    'product_id' => $request->hidden_id,
-                    'photo' =>url('/').'/public/gallery/'. $filename,
-                ]);
+                    $this->storeGalleryFile($image, $hiddenId);
             }
                  }
 
@@ -1350,25 +1771,30 @@ $ret = $query->offset($start)->limit($length)->get();
                 $webName = env('WEB_NAME', 'Store');
                 $seoTitle = trim((string) $request->stitle) !== ''
                     ? $request->stitle
-                    : ('Buy ' . $request->product_name . ' | ' . $webName);
+                    : ('Buy ' . $productName . ' | ' . $webName);
                 $seoDesc = trim((string) $request->sdescription) !== ''
                     ? $request->sdescription
                     : strip_tags((string) $request->short_discriiption);
                 $seoKeys = trim((string) ($request->skeywords ?: $request->tags));
                 $seoKeys = trim(preg_replace('/\s+/', ' ', str_replace('-', ' ', $seoKeys)));
 
-                $seo = ProductsToMeta::where('pid', '=', $request->hidden_id)->orderByDesc('id')->first();
+                $seo = ProductsToMeta::where('pid', '=', $hiddenId)->orderByDesc('id')->first();
+                $seoEmpty = trim((string) $request->stitle) === ''
+                    && trim((string) $request->sdescription) === ''
+                    && trim((string) $request->skeywords) === '';
                 if($seo !== null){
-                    $seo->title = $seoTitle;
-                    $seo->description = $seoDesc;
-                    $seo->keywords = $seoKeys;
-                    $seo->save();
+                    if (!$seoEmpty || trim((string) $seo->title) === '' || $seo->title === 'Buy  | Store') {
+                        $seo->title = $seoTitle;
+                        $seo->description = $seoDesc;
+                        $seo->keywords = $seoKeys;
+                        $seo->save();
+                    }
                 }else{
                     $seo = new ProductsToMeta;
                     $seo['title'] = $seoTitle;
                     $seo['description'] = $seoDesc;
                     $seo['keywords'] = $seoKeys;
-                    $seo['pid'] = $request->hidden_id;
+                    $seo['pid'] = $hiddenId;
                     $seo->save();
                 }
                 
@@ -1385,45 +1811,40 @@ $ret = $query->offset($start)->limit($length)->get();
                 //     $product->image_one = 'public/images/products/'.$pimage_name;
                 // }
                 if ($request->hasFile('image_one')) {
-                    $file = $request->file('image_one');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/products/'), $name);
-                
-                    $product['image_one'] = 'public/images/products/'.$name;
+                    $path = ProductImageProcessor::store($request->file('image_one'), 'images/products');
+                    if (!$path) {
+                        $file = $request->file('image_one');
+                        $dir = public_path('images/products');
+                        if (!is_dir($dir)) {
+                            @mkdir($dir, 0775, true);
+                        }
+                        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+                        $name = time() . '_' . uniqid() . '.' . $ext;
+                        $file->move($dir, $name);
+                        $path = 'public/images/products/' . $name;
+                    }
+                    $product['image_one'] = $path;
                 }
-                if($request->category_id !== null){
-                
-                $cats = $request->category_id;
-                
-            }else{
-                $cats = '';
-            }
-                
-                $product->slug= strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $request->product_name)));
+                $product->slug= strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $productName)));
                 
                 $product->category_id=$cats;
-                $product->product_name=$request->product_name;
+                $product->product_name=$productName;
                 $product->product_details=$request->product_details;
                 $product->short_discriiption=$request->short_discriiption;
                 $product->add_info=$request->add_info;
                 $product->tags = trim((string) preg_replace('/\s*,\s*/', ',', str_replace('-', ' ', (string) $request->tags)));
-                $product->shipping_price=$request->shipping_price;
+                $product->shipping_price=$intOrNull($request->shipping_price);
                 $product->slug=$request->slug;
-                $product->brand=$request->brand;
+                $product->setAttribute('brand', $intOrNull($request->brand));
                 $product->ptype=$request->ptype;
-                $product->subcategory_id=$request->subcategory_id;
+                $product->subcategory_id=$intOrNull($request->subcategory_id);
                 if(isset($home_cats))
                 $product->home_cats=$home_cats;
                 else
                 $product->home_cats='';
-                $product->selling_price=$request->selling_price;
-                $product->discount_price=$request->discount_price;
-                $product->product_quantity=$request->product_quantity;
+                $product->selling_price=$intOrNull($request->selling_price);
+                $product->discount_price=$intOrNull($request->discount_price);
+                $product->product_quantity=$intOrNull($request->product_quantity);
                 $product->size=$request->size;
                 $product->made_in=$request->made_in;
                 $product->main_slider=isset($request->main_slider) ? 1 : 0;
@@ -1435,25 +1856,17 @@ $ret = $query->offset($start)->limit($length)->get();
                 $product->hot_new=isset($request->hot_new) ? 1 : 0;
                 $product->Sale=isset($request->Sale) ? 1 : 0;
                 $product->status=1;
+                $this->applyProductPdpFields($request, $product);
                 
                 
                 $product->save();
     
                 $lastid = $product->id;
+                $this->syncProductShades($request, $lastid);
+                $this->syncProductFaqs($request, $lastid);
                 if ($request->hasFile('gallary_images')) {
                 foreach ($request->file('gallary_images') as $image) {
-                    $extension = $image->getClientOriginalExtension();
-                    $extension = 'avif';
-                    
-                    $filename = time() . '_' . uniqid() . '.' . $extension;
-                    
-                    
-                    $image->move(public_path('gallery/'), $filename);
-                    
-                Gallerie::create([
-                    'product_id' => $lastid,
-                    'photo' =>url('/').'/public/gallery/'. $filename,
-                ]);
+                    $this->storeGalleryFile($image, $lastid);
             }
                 }
                 
@@ -1462,7 +1875,7 @@ $ret = $query->offset($start)->limit($length)->get();
                 $seo = new ProductsToMeta;
                 $seo['title'] = trim((string) $request->stitle) !== ''
                     ? $request->stitle
-                    : ('Buy ' . $request->product_name . ' | ' . $webName);
+                    : ('Buy ' . $productName . ' | ' . $webName);
                 $seo['description'] = trim((string) $request->sdescription) !== ''
                     ? $request->sdescription
                     : strip_tags((string) $request->short_discriiption);
@@ -1479,29 +1892,82 @@ $ret = $query->offset($start)->limit($length)->get();
             
             
 
-            return redirect(route('admins.products'))->with([
+            if ($this->productFormWantsJson($request)) {
+                session()->flash('msg', 'Product Saved Successfully');
+                session()->flash('msg_type', 'success');
+                return response()->json([
+                    'ok' => true,
+                    'id' => (int) ($product->id ?? $hiddenId),
+                    'redirect' => '/admin/products?saved=1',
+                    'msg' => 'Product Saved Successfully',
+                ]);
+            }
+
+            return $this->relativeRoute('admins.products')->with([
                 'msg'=>'Product Saved Successfully',
                 'msg_type'=>'success',
             ]);
+          } catch (\Throwable $e) {
+            \Log::error('product_form save failed: '.$e->getMessage(), [
+                'product_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            if ($this->productFormWantsJson($request)) {
+                return response()->json([
+                    'ok' => false,
+                    'msg' => 'Could not save product. '.$e->getMessage(),
+                ], 500);
+            }
+            return redirect()->back()->withInput()->with([
+                'msg' => 'Could not save product. '.$e->getMessage(),
+                'msg_type' => 'error',
+            ]);
+          }
         }
-        $categories=Category::all();
-        $scategories=SubCategory::all();
-        
-        $colors = Colors::all();
-        $brands = Brand::all();
-        $size = Size::all();
-        $calarity = DB::table('calarity')->get();
-        $home_cats = DB::table('home_cats')->where('status','=',1)->get();
-        // dd($home_cats);
-        $shap = Shap::all();
-        if($id>0)
-        $edit=$this->assertStoreOwns(Product::findorFail($id));
-        $seo = ProductsToMeta::where('pid', $id)->orderByDesc('id')->get();
-        // dd($seo);
-        
-        
-        
-        return view('admins.product_form',compact('categories','scategories','brands','edit','seo','colors','size','calarity','shap','home_cats'));
+        try {
+            $id = (int) $id;
+            $categories=Category::orderBy('name')->get(['id','name']);
+            $scategories=SubCategory::orderBy('name')->get(['id','name','category_id']);
+
+            $colors = Schema::hasTable('colors') ? Colors::all() : collect();
+            $brands = Schema::hasTable('brands') ? Brand::orderBy('name')->get(['id','name']) : collect();
+            $size = Schema::hasTable('size') ? Size::all() : collect();
+            $calarity = Schema::hasTable('calarity') ? DB::table('calarity')->get() : collect();
+            $home_cats = Schema::hasTable('home_cats') ? DB::table('home_cats')->where('status','=',1)->get() : collect();
+            $shap = Schema::hasTable('shap') ? Shap::all() : collect();
+            if($id>0) {
+                $edit=$this->assertStoreOwns(Product::findorFail($id));
+            } else {
+                $edit = new Product();
+                $edit->setAttribute('brand', null);
+            }
+            $seo = ProductsToMeta::where('pid', $id)->orderByDesc('id')->get();
+            $productShades = ($id > 0 && Schema::hasTable('product_shades'))
+                ? ProductShade::where('product_id', $id)->orderBy('sort')->orderBy('id')->get()
+                : collect();
+            $productFaqs = collect();
+            if ($id > 0 && Schema::hasTable('pfaqs')) {
+                $faqQuery = DB::table('pfaqs')->where('product_id', $id);
+                if (Schema::hasColumn('pfaqs', 'sort')) {
+                    $faqQuery->orderBy('sort');
+                }
+                $productFaqs = $faqQuery->orderBy('id')->get();
+            }
+            $view = view('admins.product_form',compact('categories','scategories','brands','edit','seo','colors','size','calarity','shap','home_cats','productShades','productFaqs'));
+            $view->render();
+            return $view;
+        } catch (\Throwable $e) {
+            \Log::error('product_form page failed: '.$e->getMessage(), [
+                'product_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return redirect(route('admins.products'))->with([
+                'msg' => 'Could not open product form. '.$e->getMessage(),
+                'msg_type' => 'error',
+            ]);
+        }
     }
     private function convertToWebp($sourcePath)
     {
@@ -1716,17 +2182,26 @@ $ret = $query->offset($start)->limit($length)->get();
     }
     public function gallery_delete($id)
     {
-        $gallery=Gallerie::find($id);
-        dd($gallery);
-        
-        $img_one=public_path().'/'.$gallery->photo;
-        if(\File::exists($img_one)){
-            \File::delete($img_one);
-        } 
+        $gallery = Gallerie::find($id);
+        if (!$gallery) {
+            return redirect()->back()->with([
+                'msg' => 'Gallery image not found.',
+                'msg_type' => 'error',
+            ]);
+        }
+        $rel = ltrim((string) $gallery->photo, '/');
+        if (strpos($rel, 'public/') === 0) {
+            $rel = substr($rel, 7);
+        }
+        $img = public_path($rel);
+        if ($rel !== '' && \File::exists($img)) {
+            \File::delete($img);
+        }
+        $productId = $gallery->product_id;
         $gallery->delete();
-        return redirect()->back()->with([
-            'msg'=>'Gallery Image Deleted Successfully',
-            'msg_type'=>'success',
+        return redirect()->route('admins.product_form', $productId)->with([
+            'msg' => 'Gallery image deleted.',
+            'msg_type' => 'success',
         ]);
     }
     public function review_delete($id)
@@ -1769,11 +2244,7 @@ $ret = $query->offset($start)->limit($length)->get();
     
     public function order_edit($id)
     {
-        $edit=Order::findorFail($id);
-        // $pro = Product::findorFail($edit->pid);
-        
-        
-        return view('admins.edit_order',compact('edit'));
+        return redirect(url('admin/order-detail/' . $id));
     }
     private function send_grid($to,$subj, $html,$from = 'info@live-x-martplace.com')
     {
@@ -1797,109 +2268,48 @@ Mail::send('emails.normal',
     
     public function up_delivery_status(Request $request)
     {
-        $order=Order::find($request->id);
-        if($request->dstatus == 1){
-           $order->status = 2;
-           $order->dstatus = $request->dstatus;
-           $order->shipping_company = $request->company;
-           $order->track_url = $request->track_url;
-           $order->track_no = $request->track_no;
-           $order->note = $request->note;
-           $order->save();
-           
-           $order_data = Order::where('id',$order->id)->get();
-            if($order_data){
-               $data = [
-                    'order' =>$order_data ,
-                    
-                ];
-                $to_email = $order->email;
-                $html = view('emails.p_order', $data)->render();
-                $this->send_grid($to_email,'Proceed Order', $html,'orders@live-x-martplace.com');
-            }
-           return redirect(route('admins.complete_orders'))->with([
-            'msg'=>'Order Updated Successfully',
-            'msg_type'=>'success',
-        ]);
+        $order = \App\Models\Order::withoutStore()->find($request->id);
+        if (!$order) {
+            return redirect(route('admins.orders'))->with([
+                'msg' => 'Order not found',
+                'msg_type' => 'error',
+            ]);
         }
-        elseif($request->dstatus == 2){
-           $order->status = 2;
-           $order->dstatus = $request->dstatus;
-            $order->shipping_company = $request->company;
-           $order->track_url = $request->track_url;
-           $order->track_no = $request->track_no;
-           $order->note = $request->note;
-           $order->save();
-           $order_data = Order::where('id',$order->id)->get();
-            if($order_data){
-                $to_name = $order->name;
-            $to_email = $order->email;
-            $data = [
-                    'order' =>$order_data ,
-                    
-                ];
-                $to_email = $order->email;
-                $html = view('emails.d_order', $data)->render();
-                $this->send_grid($to_email,'Order Delivery Email', $html,'orders@live-x-martplace.com');
+        if (Schema::hasColumn('orders', 'store_id') && StoreContext::id() && (int) $order->store_id !== (int) StoreContext::id()) {
                    return redirect(route('admins.orders'))->with([
-            'msg'=>'Order Updated Successfully',
-            'msg_type'=>'success',
-        ]); 
-            }
-        
-        }elseif($request->dstatus == 3){
-            $order->status = 1;
-           $order->dstatus = $request->dstatus;
-            $order->shipping_company = $request->company;
-           $order->track_url = $request->track_url;
-           $order->track_no = $request->track_no;
-           $order->note = $request->note;
-           $order->save();
-           
-           return redirect(route('admins.orders'))->with([
-            'msg'=>'Order Updated Successfully',
-            'msg_type'=>'success',
-        ]); 
-        }elseif($request->dstatus == 4){
-            $order->status = 2;
-           $order->dstatus = $request->dstatus;
-            $order->shipping_company = $request->company;
-           $order->track_url = $request->track_url;
-           $order->track_no = $request->track_no;
-           $order->note = $request->note;
-           $order->save();
-           $order_data = Order::where('id',$order->id)->get();
-            if($order_data){
-                $to_name = $order->name;
-            $to_email = $order->email;
-            $data = [
-                    'order' =>$order_data ,
-                    
-                ];
-                $html = view('emails.c_order', $data)->render();
-                $this->send_grid($to_email,'Order Delivery Email', $html,'orders@live-x-martplace.com');
-            
-            }
-           return redirect(route('admins.complete_orders'))->with([
-            'msg'=>'Order Updated Successfully',
-            'msg_type'=>'success',
-        ]);
-        }else{
-            $order->status = 1;
-           $order->dstatus = $request->dstatus;
-            $order->shipping_company = $request->company;
-           $order->track_url = $request->track_url;
-           $order->track_no = $request->track_no;
-           $order->note = $request->note;
-           $order->save();
-           return redirect(route('admins.orders'))->with([
-            'msg'=>'Order Updated Successfully',
-            'msg_type'=>'success',
-        ]);
+                'msg' => 'Order not found',
+                'msg_type' => 'error',
+            ]);
         }
-        
-        
-       
+
+        $dstatus = (int) $request->dstatus;
+        if (Schema::hasColumn('orders', 'dstatus')) {
+            $order->dstatus = $dstatus;
+        }
+        if (Schema::hasColumn('orders', 'shipping_company')) {
+            $order->shipping_company = $request->company;
+        }
+        if (Schema::hasColumn('orders', 'track_url')) {
+           $order->track_url = $request->track_url;
+        }
+        if (Schema::hasColumn('orders', 'track_no')) {
+           $order->track_no = $request->track_no;
+        }
+        if (Schema::hasColumn('orders', 'note')) {
+           $order->note = $request->note;
+        }
+
+        if (in_array($dstatus, [1, 2, 3, 4], true)) {
+            $order->status = 2;
+        } else {
+            $order->status = 0;
+        }
+           $order->save();
+
+        return redirect(url('admin/order-detail/' . $order->id))->with([
+            'msg' => 'Order Updated Successfully',
+            'msg_type' => 'success',
+        ]);
     }
     
     public function page_delete($id)
@@ -1922,12 +2332,29 @@ Mail::send('emails.normal',
     }
     public function update_product_status(Request $request)
     {
-        $product=Product::find($request->product_id);
-        $product->status=$request->Status;
+        $product = $this->assertStoreOwns(Product::find($request->product_id));
+        if (!$product) {
+            return response()->json(['msg' => 'Product not found', 'msg_type' => 'error'], 404);
+        }
+        $product->status = (int) $request->input('status', $request->input('Status', 0)) ? 1 : 0;
         $product->save();
         return response()->json([
             'msg'=>'Product Status Updated',
             'msg_type'=>'success',
+        ]);
+    }
+
+    public function update_product_featured(Request $request)
+    {
+        $product = $this->assertStoreOwns(Product::find($request->product_id));
+        if (!$product) {
+            return response()->json(['msg' => 'Product not found', 'msg_type' => 'error'], 404);
+        }
+        $product->Featured = (int) $request->input('featured', 0) ? 1 : 0;
+        $product->save();
+        return response()->json([
+            'msg' => $product->Featured ? 'Product will show on homepage' : 'Product removed from homepage',
+            'msg_type' => 'success',
         ]);
     }
     public function update_review_status(Request $request)
@@ -1941,192 +2368,260 @@ Mail::send('emails.normal',
         ]);
     }
     public function media(Request $request,$id=0,$delete=null){
-        $edit=null;
-        if(isset($delete) && $id>0){
-            Media::find($id)->delete();
+        if (!Schema::hasTable('media')) {
+            try {
+                Schema::create('media', function ($table) {
+                    $table->increments('id');
+                    $table->text('name')->nullable();
+                    $table->text('icon')->nullable();
+                    $table->text('link')->nullable();
+                    $table->timestamps();
+                });
+            } catch (\Throwable $e) {
+                return redirect(route('admins.dashboard'))->with([
+                    'msg' => 'Media table is missing. Run migrations.',
+                    'msg_type' => 'error',
+                ]);
+            }
+        }
+
+        $edit = null;
+        if (isset($delete) && $id > 0) {
+            $row = Media::find($id);
+            if ($row) {
+                $row->delete();
+            }
             return redirect(route('admins.media'))->with([
-                'msg'=>'Media Deleted Successfully',
-                'msg_type'=>'success',
+                'msg' => 'Media Deleted Successfully',
+                'msg_type' => 'success',
             ]);
         }
-        if($id>0 && !isset($delete)){
-            $edit=Media::find($id);
+        if ($id > 0 && !isset($delete)) {
+            $edit = Media::find($id);
         }
         if ($request->isMethod('post')) {
-
-
-            if($request->has('hidden_id')){
-                $category=Media::find($request->hidden_id);
-                $category['name'] = $request->name;                
-                $category['icon'] = $request->icon;                
-                $category['link'] = $request->link; 
-                $category->updated_at=Date('Y-m-d h:i:s');
-                $category->save();
-                
-                
-            }else{
-                
-                $category= new Media();
-                $category->name = $request->name;                
-                $category->icon = $request->icon;                
-                $category->link = $request->link;
-                $category->created_at=Date('Y-m-d h:i:s');
-                $category->save();
-                
+            $postedId = $this->postedHiddenId($request);
+            $name = trim((string) $request->input('name', ''));
+            $icon = trim((string) $request->input('icon', ''));
+            $link = trim((string) $request->input('link', ''));
+            if ($name === '') {
+                return redirect()->back()->withInput()->with([
+                    'msg' => 'Name is required.',
+                    'msg_type' => 'error',
+                ]);
             }
-            
+
+            try {
+                $row = $postedId > 0 ? Media::find($postedId) : new Media();
+                if ($postedId > 0 && !$row) {
+                    return redirect(route('admins.media'))->with([
+                        'msg' => 'Media not found.',
+                        'msg_type' => 'error',
+                    ]);
+                }
+                $row->name = $name;
+                $row->icon = $icon;
+                $row->link = $link;
+                if (!$row->exists) {
+                    $row->created_at = now();
+                }
+                $row->updated_at = now();
+                $row->save();
+            } catch (\Throwable $e) {
+                return $this->adminSaveFailed($e);
+            }
+
             return redirect(route('admins.media'))->with([
-                'msg'=>'Media Saved Successfully',
-                'msg_type'=>'success',
+                'msg' => $postedId > 0 ? 'Media updated successfully' : 'Media saved successfully',
+                'msg_type' => 'success',
             ]);
         }
-        $categories=Media::all();
-        return view('admins.media',compact('categories','edit'));
+
+        try {
+            $categories = Media::orderByDesc('id')->get();
+        } catch (\Throwable $e) {
+            $categories = collect();
+        }
+        return view('admins.media', compact('categories', 'edit'));
     }
-    public function blog_category(Request $request,$id=0,$delete=null){
-        $edit=null;
-        if(isset($delete) && $id>0){
-            Blog_Category::find($id)->delete();
+    public function blog_category(Request $request, $id = 0, $delete = null)
+    {
+        $edit = null;
+        if (isset($delete) && $id > 0) {
+            Blog_Category::find($id)?->delete();
             return redirect(route('admins.blog_category'))->with([
-                'msg'=>'Blog Category Deleted Successfully',
-                'msg_type'=>'success',
+                'msg' => 'Blog Category Deleted Successfully',
+                'msg_type' => 'success',
             ]);
         }
-        if($id>0 && !isset($delete)){
-            $edit=Blog_Category::find($id);
+        if ($id > 0 && !isset($delete)) {
+            $edit = Blog_Category::find($id);
         }
         if ($request->isMethod('post')) {
-
-            // $request->validate([
-            //     'title_english'=>'required|unique:post_categories,title_english,'.$request->hidden_id,
-            //     'title_urdu'=>'required|unique:post_categories,title_urdu,'.$request->hidden_id,
-            // ]);
-
-            if($request->has('hidden_id')){
-                $category=Blog_Category::find($request->hidden_id);
-                
-                $category->title_english=$request->title_english;
-                $category->slug=$request->slug;
-                $category->title_urdu=$request->title_urdu;
-                $category->title=$request->title;
-                $category->description=$request->seo_des;
-                $category->keywords=$request->seo_key;
-                $category->updated_at=Date('Y-m-d h:i:s');
-                $category->save();
-                
-                
-            }else{
-                $category=new Blog_Category();
-                $category->created_at=Date('Y-m-d h:i:s');
-                $category->title_english=$request->title_english;
-                $category->slug=$request->slug;
-                $category->title_urdu=$request->title_urdu;
-                $category->title=$request->title;
-                $category->description=$request->seo_des;
-                $category->keywords=$request->seo_key;
-                $category->updated_at=Date('Y-m-d h:i:s');
-                $category->save();
-                
+            $category = $this->postedHiddenId($request) > 0
+                ? Blog_Category::find($this->postedHiddenId($request))
+                : new Blog_Category();
+            if (!$category) {
+                return redirect(route('admins.blog_category'))->with([
+                    'msg' => 'Category not found.',
+                    'msg_type' => 'error',
+                ]);
             }
+            $title = trim((string) $request->input('title_english', 'Blog'));
+            $slug = trim((string) $request->input('slug', ''));
+            if ($slug === '') {
+                $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $title), '-')) ?: 'blog';
+            }
+            if (Schema::hasColumn('post_categories', 'title_english')) {
+                $category->title_english = $title;
+            }
+            if (Schema::hasColumn('post_categories', 'name')) {
+                $category->name = $title;
+            }
+            if (Schema::hasColumn('post_categories', 'slug')) {
+                $category->slug = $slug;
+            }
+            if (Schema::hasColumn('post_categories', 'title_urdu')) {
+                $category->title_urdu = $request->input('title_urdu');
+            }
+            if (Schema::hasColumn('post_categories', 'title')) {
+                $category->title = $request->input('title', $title);
+            }
+            if (Schema::hasColumn('post_categories', 'description')) {
+                $category->description = $request->input('seo_des');
+            }
+            if (Schema::hasColumn('post_categories', 'keywords')) {
+                $category->keywords = $request->input('seo_key');
+            }
+            if (!$category->exists && Schema::hasColumn('post_categories', 'created_at')) {
+                $category->created_at = now();
+            }
+            $category->updated_at = now();
+                $category->save();
             
             return redirect(route('admins.blog_category'))->with([
-                'msg'=>'Blog Category Saved Successfully',
-                'msg_type'=>'success',
+                'msg' => 'Blog Category Saved Successfully',
+                'msg_type' => 'success',
             ]);
         }
-        $categories=Blog_Category::all();
-        return view('admins.blog_category',compact('categories','edit'));
+        $categories = Blog_Category::all();
+        return view('admins.blog_category', compact('categories', 'edit'));
     }
-    public function blog(Request $request,$id=0,$delete=null){
-        
-        $edit=null;
-        if(isset($delete) && $id>0){
-            Blog_Post::find($id)->delete();
+    public function blog(Request $request, $id = 0, $delete = null)
+    {
+        $edit = null;
+        if (isset($delete) && $id > 0) {
+            Blog_Post::find($id)?->delete();
             return redirect(route('admins.blog'))->with([
-                'msg'=>'Blog  Deleted Successfully',
-                'msg_type'=>'success',
+                'msg' => 'Blog Deleted Successfully',
+                'msg_type' => 'success',
             ]);
         }
-        if($id>0 && !isset($delete)){
-            $edit=Blog_Post::find($id);
+        if ($id > 0 && !isset($delete)) {
+            $edit = Blog_Post::find($id);
+            if (!$edit) {
+                return redirect(route('admins.blog'))->with([
+                    'msg' => 'Blog not found.',
+                    'msg_type' => 'error',
+                ]);
+            }
         }
         if ($request->isMethod('post')) {
-
-            if($request->has('hidden_id')){
-                $category=Blog_Post::find($request->hidden_id);
-                
-                $category->title_english=$request->title_english;
-                $category->slug= strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $request->title_english)));
-                 $category->description_english=$request->description;
-                 $category->title=$request->title;
-                 $category->description=$request->seo_des;
-                 $category->keywords=$request->seo_key;
-                //  $category->seo_meta=$request->seo_meta;
-                $category->category_id=$request->category;
-                // if(isset($request->image)){
-                //     $imageone = $request->image;
-                //     $pimage_name = time().$imageone->getClientOriginalName();
-                //     $imageone->move(public_path('/images/blogs/'),$pimage_name);
-                //     $category->image= 'public/images/blogs/'.$pimage_name;
-                // }
-                if ($request->hasFile('image')) {
-                    $file = $request->file('image');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/blogs/'), $name);
-                
-                    $category['image'] = 'public/images/blogs/'.$name;
-                }
-                $category->updated_at=Date('Y-m-d h:i:s');
-                $category->save();
-                
-                
-            }else{
-                // dd($request);
-                $category=new Blog_Post();
-                $category->created_at=Date('Y-m-d h:i:s');
-                $category->title_english=$request->title_english;
-                $category->slug= strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $request->title_english)));
-                $category->description_english=$request->description;
-                $category->category_id=$request->category;
-                $category->title=$request->title;
-                 $category->description=$request->seo_des;
-                 $category->keywords=$request->seo_key;
-                //  $category->seo_meta=$request->seo_meta;
-                // if(isset($request->image)){
-                //     $imageone = $request->image;
-                //     $pimage_name = time().$imageone->getClientOriginalName();
-                //     $imageone->move(public_path('/images/blogs/'),$pimage_name);
-                //     $category->image= 'public/images/blogs/'.$pimage_name;
-                // }
-                if ($request->hasFile('image')) {
-                    $file = $request->file('image');
-                    $extension = $file->getClientOriginalExtension();
-                    $extension = 'webp';
-                    // Rename the file with a new extension
-                    $name = time() . '.' . $extension;
-                
-                    // Move the uploaded file to the desired directory
-                    $file->move(public_path('/images/blogs/'), $name);
-                
-                    $category['image'] = 'public/images/blogs/'.$name;
-                }
-                $category->updated_at=Date('Y-m-d h:i:s');
-                $category->save();
-                
+            $postedId = $this->postedHiddenId($request);
+            $post = $postedId > 0 ? Blog_Post::find($postedId) : new Blog_Post();
+            if ($postedId > 0 && !$post) {
+                return redirect(route('admins.blog'))->with([
+                    'msg' => 'Blog not found.',
+                    'msg_type' => 'error',
+                ]);
             }
-            
+
+            $title = trim((string) (
+                $request->input('title_english')
+                ?? $request->input('post_title')
+                ?? $request->input('title')
+                ?? ''
+            ));
+            if ($title === '' && $postedId > 0 && $post) {
+                $title = trim((string) ($post->title_english ?? $post->title ?? ''));
+            }
+            if ($title === '') {
+                return redirect()->back()->withInput()->with([
+                    'msg' => 'Title is required.',
+                    'msg_type' => 'error',
+                ]);
+            }
+
+            $body = (string) $request->input('description', '');
+            $slugSource = $title;
+            $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $slugSource), '-')) ?: ('blog-' . time());
+            $seoTitle = trim((string) $request->input('title', '')) ?: $title;
+            $seoDesc = trim((string) $request->input('seo_des', '')) ?: $title;
+            $seoKeys = trim((string) $request->input('seo_key', '')) ?: $title;
+
+            try {
+                if (Schema::hasColumn('posts', 'title_english')) {
+                    $post->title_english = $title;
+                }
+                if (Schema::hasColumn('posts', 'title')) {
+                    $post->title = $seoTitle;
+                }
+                if (Schema::hasColumn('posts', 'slug')) {
+                    $post->slug = $slug;
+                }
+                if (Schema::hasColumn('posts', 'description_english')) {
+                    $post->description_english = $body;
+                }
+                if (Schema::hasColumn('posts', 'content')) {
+                    $post->content = $body;
+                }
+                if (Schema::hasColumn('posts', 'description')) {
+                    $post->description = $seoDesc;
+                }
+                if (Schema::hasColumn('posts', 'keywords')) {
+                    $post->keywords = $seoKeys;
+                }
+                if (Schema::hasColumn('posts', 'category_id')) {
+                    $post->category_id = $request->filled('category') ? (int) $request->input('category') : null;
+                }
+                if (Schema::hasColumn('posts', 'status')) {
+                    $post->status = (int) $request->input('status', $post->exists ? ($post->status ?? 1) : 1) === 1 ? 1 : 0;
+                }
+                if ($request->hasFile('image') && Schema::hasColumn('posts', 'image')) {
+                    $path = ProductImageProcessor::store($request->file('image'), 'images/blogs');
+                    if ($path) {
+                        $post->image = $path;
+                    }
+                }
+                if (!$post->exists && Schema::hasColumn('posts', 'created_at')) {
+                    $post->created_at = now();
+                }
+                if (Schema::hasColumn('posts', 'updated_at')) {
+                    $post->updated_at = now();
+                }
+                $post->save();
+            } catch (\Throwable $e) {
+                return $this->adminSaveFailed($e);
+            }
+
             return redirect(route('admins.blog'))->with([
-                'msg'=>'Blog Saved Successfully',
-                'msg_type'=>'success',
+                'msg' => $postedId > 0 ? 'Blog updated successfully' : 'Blog saved successfully',
+                'msg_type' => 'success',
             ]);
         }
-        $categories=Blog_Post::all();
-        return view('admins.blog_posts',compact('categories','edit'));
+
+        $select = ['id', 'slug', 'image', 'status', 'created_at', 'updated_at'];
+        foreach (['title', 'title_english', 'shopify_handle', 'category_id'] as $col) {
+            if (Schema::hasColumn('posts', $col)) {
+                $select[] = $col;
+            }
+        }
+        $categories = Blog_Post::query()
+            ->select($select)
+            ->orderByDesc('id')
+            ->get();
+
+        return view('admins.blog_posts', compact('categories', 'edit'));
     }
     
     
@@ -2242,25 +2737,54 @@ $ret = $query->offset($start)->limit($length)->get();
 
 public function detail($id)
 {
-    // Fetch the order from the database
-    $order = DB::table('orders')->where('id', $id)->first();
-    
-    // Decode the product_detail column
-    $productDetails = json_decode($order->product_detail, true);
-    
-    $products = [];
-    foreach ($productDetails as $detail) {
-        // Fetch product details from the products table
-        $product = DB::table('products')->where('id', $detail['id'])->first();
-        if ($product) {
-            $products[] = [
-                'name' => $product->product_name,
-                'quantity' => $detail['qty']
-            ];
-        }
+    $q = DB::table('orders')->where('id', $id);
+    if (Schema::hasColumn('orders', 'store_id') && StoreContext::id()) {
+        $q->where('store_id', StoreContext::id());
+    }
+    $order = $q->first();
+    if (!$order) {
+        return redirect(route('admins.orders'))->with([
+            'msg' => 'Order not found',
+            'msg_type' => 'error',
+        ]);
     }
 
-    return view('admins.all-orders', ['Detail' => $order, 'products' => $products]);
+    $productDetails = json_decode($order->product_detail ?? '[]', true);
+    if (!is_array($productDetails)) {
+        $productDetails = [];
+    }
+
+    $lineItems = [];
+    foreach ($productDetails as $detail) {
+        $pid = (int) ($detail['id'] ?? 0);
+        $qty = (int) ($detail['qty'] ?? 1);
+        $product = $pid ? DB::table('products')->where('id', $pid)->first() : null;
+        if (!$product) {
+            continue;
+        }
+        $unit = (float) (($product->discount_price ?: $product->selling_price) ?? 0);
+        $lineItems[] = [
+            'id' => $pid,
+                'name' => $product->product_name,
+            'sku' => $product->product_code ?? ($product->sku ?? ''),
+            'image' => $product->image_one ?? '',
+            'qty' => $qty,
+            'unit' => $unit,
+            'line' => $unit * $qty,
+        ];
+    }
+
+    $setting = DB::table('setting');
+    if (Schema::hasColumn('setting', 'store_id') && StoreContext::id()) {
+        $setting->where('store_id', StoreContext::id());
+    }
+    $setting = $setting->first() ?: DB::table('setting')->where('id', 1)->first();
+
+    return view('admins.order_detail', [
+        'order' => $order,
+        'lineItems' => $lineItems,
+        'setting' => $setting,
+    ]);
 }
 
     
@@ -2295,7 +2819,7 @@ public function detail($id)
             $edit=Slider::find($id);
         }
         if ($request->isMethod('post')) {
-            if($request->has('hidden_id')){
+            if($this->postedHiddenId($request) > 0){
                 $slider=Slider::find($request->hidden_id);
             }else{
                 $slider=new Slider();
@@ -2313,16 +2837,10 @@ public function detail($id)
             $slider->updated_at=Date('Y-m-d h:i:s');
             
            if ($request->hasFile('slider_image')) {
-            $file = $request->file('slider_image');
-            $extension = $file->getClientOriginalExtension();
-            $extension = 'webp';
-            // Rename the file with a new extension
-            $name = time() . '.' . $extension;
-        
-            // Move the uploaded file to the desired directory
-            $file->move(public_path('img/slider'), $name);
-        
-            $slider['slider_image'] = $name;
+            $path = ProductImageProcessor::store($request->file('slider_image'), 'img/slider');
+            if ($path) {
+                $slider['slider_image'] = basename($path);
+            }
         }
 
 
@@ -2396,7 +2914,7 @@ public function detail($id)
                 'label' => 'required|string|max:255',
                 'sort' => 'nullable|integer|min:0',
             ];
-            if (!$request->has('hidden_id')) {
+            if ($this->postedHiddenId($request) <= 0) {
                 $rules['image'] = 'required|image|mimes:jpeg,jpg,png,gif,webp|max:10240';
             } elseif ($request->hasFile('image')) {
                 $rules['image'] = 'image|mimes:jpeg,jpg,png,gif,webp|max:10240';
@@ -2415,7 +2933,7 @@ public function detail($id)
                     ]);
             }
 
-            if ($request->has('hidden_id')) {
+            if ($this->postedHiddenId($request) > 0) {
                 $client = Client::find($request->hidden_id);
                 if (!$client) {
                     return redirect()->route('admins.clients')->with([
@@ -2440,7 +2958,7 @@ public function detail($id)
                     );
                 }
                 $client->image = $storeResult['name'];
-            } elseif ($request->has('hidden_id') && $this->clientImageWasSubmittedButMissing($request)) {
+            } elseif ($this->postedHiddenId($request) > 0 && $this->clientImageWasSubmittedButMissing($request)) {
                 return $this->clientFormErrorRedirect(
                     $request,
                     'Image upload failed. File may be too large — increase PHP upload_max_filesize and post_max_size (max 10MB allowed).'
@@ -2560,27 +3078,12 @@ public function detail($id)
             }
         }
 
-        $extension = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-        if (!in_array($extension, ['jpeg', 'jpg', 'png', 'gif', 'webp'], true)) {
-            $extension = 'jpg';
-        }
-        if ($extension === 'jpeg') {
-            $extension = 'jpg';
+        $path = ProductImageProcessor::store($file, 'img/clients');
+        if (!$path || !is_file(public_path(preg_replace('#^public/#', '', $path)))) {
+            return ['name' => null, 'error' => 'Could not save the image as WebP.'];
         }
 
-        $name = time() . '_' . uniqid('', true) . '.' . $extension;
-
-        try {
-            $file->move($uploadDir, $name);
-        } catch (\Exception $e) {
-            return ['name' => null, 'error' => 'Could not move uploaded file: ' . $e->getMessage()];
-        }
-
-        if (!is_file($uploadDir . DIRECTORY_SEPARATOR . $name)) {
-            return ['name' => null, 'error' => 'File was uploaded but not found after save.'];
-        }
-
-        return ['name' => $name, 'error' => null];
+        return ['name' => basename($path), 'error' => null];
     }
 
     public function payment_methods(Request $request, $id = 0, $delete = null)
@@ -2597,7 +3100,7 @@ public function detail($id)
             $edit = PaymentMethod::find($id);
         }
         if ($request->isMethod('post')) {
-            if ($request->has('hidden_id')) {
+            if ($this->postedHiddenId($request) > 0) {
                 $item = PaymentMethod::find($request->hidden_id);
             } else {
                 $item = new PaymentMethod();
@@ -2617,53 +3120,122 @@ public function detail($id)
         return view('admins.payment_methods', compact('payment_methods', 'edit'));
     }
 
-    public function faq(Request $request,$id=0,$delete=null)
+    public function faq(Request $request, $id = 0, $delete = null)
     {
-        
-        
-        $edit=null;
-        if(isset($delete) && $id>0){
-            // $slider=Faq::find($id);
-           
-            // $slider->delete(); 
-            DB::table('pfaqs')->where('id', $id)->delete();
-            return redirect(route('admins.faq'))->with([
-                'msg'=>'Faq Deleted Successfully',
-                'msg_type'=>'success',
+        $storeId = StoreContext::id();
+        $table = Schema::hasTable('faq') ? 'faq' : (Schema::hasTable('faqs') ? 'faqs' : null);
+        if (!$table) {
+            return redirect(route('admins.dashboard'))->with([
+                'msg' => 'FAQ table is missing. Run migrations.',
+                'msg_type' => 'error',
             ]);
         }
-        if($id>0 && !isset($delete)){
-            $edit=DB::table('pfaqs')->where('id',$id)->first();
-            return view('admins.faq',compact('edit'));
-        }
-        if ($request->isMethod('post')) {
-            
-            
-            if($request->has('hidden_id')){
-                DB::table('pfaqs')->where('id',$request->hidden_id)->update([
-                       'product_id' =>  $request->product_id,         
-                      'ans' =>  $request->answer,
-                      'question' =>  $request->question,
-                  ]);
-            }else{
-                $in = DB::table('pfaqs')->insert([
-            'product_id' =>  $request->product_id,        
-            'ans' =>  $request->answer,
-            'question' =>  $request->question,
-        ]);
+
+        $base = function () use ($table, $storeId) {
+            $q = DB::table($table);
+            if ($storeId && Schema::hasColumn($table, 'store_id')) {
+                $q->where(function ($inner) use ($storeId) {
+                    $inner->where('store_id', $storeId)->orWhereNull('store_id');
+                });
             }
-            
+            return $q;
+        };
+
+        if ($delete && (int) $id > 0) {
+            $base()->where('id', (int) $id)->delete();
+            // Keep legacy faqs table in sync when present
+            if ($table === 'faq' && Schema::hasTable('faqs')) {
+                DB::table('faqs')->where('id', (int) $id)->delete();
+            }
             return redirect(route('admins.faq'))->with([
-                'msg'=>'Faq Saved Successfully',
-                'msg_type'=>'success',
+                'msg' => 'FAQ deleted successfully',
+                'msg_type' => 'success',
             ]);
         }
-        // $sliders=DB::table('pfaqs')->get();
-        $sliders = DB::table('pfaqs')
-    ->join('products', 'pfaqs.product_id', '=', 'products.id')
-    ->select('pfaqs.*', 'products.product_name')
-    ->get();
-        return view('admins.faq',compact('sliders','edit'));
+
+        $edit = null;
+        if ((int) $id > 0 && !$delete) {
+            $edit = $base()->where('id', (int) $id)->first();
+            if (!$edit) {
+            return redirect(route('admins.faq'))->with([
+                    'msg' => 'FAQ not found',
+                    'msg_type' => 'error',
+            ]);
+        }
+        }
+
+        if ($request->isMethod('post')) {
+            $question = trim((string) $request->input('question', ''));
+            $answer = (string) $request->input('answer', '');
+            $status = (int) $request->input('status', 1) === 1 ? 1 : 0;
+
+            if ($question === '' || trim(strip_tags($answer)) === '') {
+                return redirect()->back()->withInput()->with([
+                    'msg' => 'Question and answer are required.',
+                    'msg_type' => 'error',
+                ]);
+            }
+
+            try {
+                $payload = [
+                    'question' => $question,
+                    'answer' => $answer,
+                    'updated_at' => now(),
+                ];
+                if (Schema::hasColumn($table, 'status')) {
+                    $payload['status'] = $status;
+                }
+                if (Schema::hasColumn($table, 'store_id')) {
+                    $payload['store_id'] = $storeId;
+                }
+                // Legacy faq schema requires these NOT NULL columns
+                if (Schema::hasColumn($table, 'name')) {
+                    $payload['name'] = $question;
+                }
+                if (Schema::hasColumn($table, 'pid')) {
+                    $payload['pid'] = (int) $request->input('pid', 0);
+                }
+                if (Schema::hasColumn($table, 'a_name')) {
+                    $payload['a_name'] = trim((string) $request->input('a_name', 'Admin'));
+                }
+
+                $hiddenId = (int) ($request->input('hidden_id') ?: $request->input('id') ?: 0);
+                if ($hiddenId > 0) {
+                    $base()->where('id', $hiddenId)->update($payload);
+                    $msg = 'FAQ updated successfully';
+                } else {
+                    $payload['created_at'] = now();
+                    $newId = DB::table($table)->insertGetId($payload);
+                    if ($table === 'faq' && Schema::hasTable('faqs')) {
+                        $mirror = [
+                            'question' => $question,
+                            'answer' => $answer,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+                        if (Schema::hasColumn('faqs', 'status')) {
+                            $mirror['status'] = $status;
+                        }
+                        try {
+                            DB::table('faqs')->insert($mirror);
+                        } catch (\Throwable $e) {
+                            // non-fatal mirror
+                        }
+                    }
+                    $msg = 'FAQ created successfully';
+                }
+            } catch (\Throwable $e) {
+                return $this->adminSaveFailed($e);
+            }
+
+            return redirect(route('admins.faq'))->with([
+                'msg' => $msg,
+                'msg_type' => 'success',
+            ]);
+        }
+
+        $sliders = $base()->orderByDesc('id')->get();
+        return view('admins.faq', compact('sliders', 'edit'));
     }
 
     public function show_on_home(Request $request)
@@ -2683,5 +3255,448 @@ public function detail($id)
             'msg' => 'Category not found',
             'msg_type' => 'error'
         ]);
+    }
+
+    protected function storeUploadedProductImages(Request $request, Product $product, int $productId): void
+    {
+        if ($request->hasFile('image_one')) {
+            $path = ProductImageProcessor::store($request->file('image_one'), 'images/products');
+            if ($path) {
+                $product->image_one = $path;
+            }
+        }
+        if ($request->hasFile('gallary_images')) {
+            foreach ((array) $request->file('gallary_images') as $image) {
+                if ($image) {
+                    $this->storeGalleryFile($image, $productId);
+                }
+            }
+        }
+        $this->storeNamedProductImage($request, $product, 'before_image', 'before');
+        $this->storeNamedProductImage($request, $product, 'after_image', 'after');
+    }
+
+    protected function productFormWantsJson(Request $request): bool
+    {
+        if ($request->input('_wants_json') === '1' || $request->input('_wants_json') === 1) {
+            return true;
+        }
+
+        return $request->ajax()
+            || $request->wantsJson()
+            || strtolower((string) $request->header('X-Requested-With')) === 'xmlhttprequest';
+    }
+
+    /** Redirect staying on current host (avoids APP_URL pointing at another domain). */
+    protected function relativeRoute(string $name, array $parameters = [])
+    {
+        $path = route($name, $parameters, false);
+        if (!is_string($path) || $path === '') {
+            $path = '/admin/products';
+        }
+
+        return redirect()->to($path);
+    }
+
+    protected function phpIniBytes(string $key): int
+    {
+        $raw = ini_get($key);
+        if ($raw === false || $raw === '') {
+            return 0;
+        }
+        $raw = trim((string) $raw);
+        if (is_numeric($raw)) {
+            return (int) $raw;
+        }
+        $unit = strtolower(substr($raw, -1));
+        $num = (float) substr($raw, 0, -1);
+        $mult = ['k' => 1024, 'm' => 1048576, 'g' => 1073741824][$unit] ?? 1;
+
+        return (int) round($num * $mult);
+    }
+
+    protected function formatBytes(int $bytes): string
+    {
+        if ($bytes <= 0) {
+            return 'unknown';
+        }
+        if ($bytes >= 1048576) {
+            return round($bytes / 1048576, 1).' MB';
+        }
+
+        return round($bytes / 1024).' KB';
+    }
+
+    /**
+     * Client sends a JSON snapshot of text fields when multipart POST is truncated.
+     */
+    protected function mergeProductFormSnapshot(Request $request): void
+    {
+        $raw = $request->input('_form_snapshot');
+        if (!is_string($raw) || $raw === '') {
+            return;
+        }
+        if (strlen($raw) > 131072) {
+            return;
+        }
+        $data = json_decode($raw, true);
+        if (!is_array($data)) {
+            return;
+        }
+
+        $keys = [
+            'product_name', 'slug', 'selling_price', 'discount_price', 'product_quantity', 'shipping_price',
+            'category_id', 'brand', 'subcategory_id', 'tags', 'size', 'made_in', 'ptype',
+            'short_discriiption', 'product_details', 'add_info', 'stitle', 'sdescription', 'skeywords',
+            'Featured', 'New_Arrival', 'Sale', 'show_original_badge',
+            'main_slider', 'hot_deal', 'best_rated', 'mid_slider', 'hot_new',
+        ];
+
+        $merge = [];
+        foreach ($keys as $key) {
+            if (!$this->productFormValueMissing($request, $key)) {
+                continue;
+            }
+            if (!array_key_exists($key, $data)) {
+                continue;
+            }
+            $val = $data[$key];
+            if ($val === null || $val === '') {
+                continue;
+            }
+            $merge[$key] = $val;
+        }
+
+        if ($merge !== []) {
+            $request->merge($merge);
+        }
+    }
+
+    protected function productFormValueMissing(Request $request, string $key): bool
+    {
+        if (!$request->has($key)) {
+            return true;
+        }
+        $val = $request->input($key);
+        if ($val === null) {
+            return true;
+        }
+        if (is_string($val) && trim($val) === '') {
+            return true;
+        }
+        if (is_array($val) && $val === []) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * On edit, large multipart payloads can drop early fields (product_name, slug, etc.).
+     * Backfill missing core fields from the existing row so validation matches what the user sees.
+     *
+     * @return int Number of core fields backfilled
+     */
+    protected function backfillProductFormCore(Request $request, int $productId): int
+    {
+        if ($productId <= 0) {
+            return 0;
+        }
+        $existing = $this->assertStoreOwns(Product::find($productId));
+        if (!$existing) {
+            return 0;
+        }
+
+        $filled = 0;
+        $merge = [];
+
+        if (trim((string) $request->input('product_name', '')) === '') {
+            $merge['product_name'] = (string) $existing->product_name;
+            $filled++;
+        }
+        if (trim((string) $request->input('slug', '')) === '') {
+            $merge['slug'] = (string) ($existing->slug ?? '');
+            $filled++;
+        }
+        $sell = $request->input('selling_price');
+        if ($sell === null || $sell === '') {
+            $merge['selling_price'] = $existing->selling_price;
+            $filled++;
+        }
+        $cat = $request->input('category_id');
+        if ($cat === null || $cat === '' || (is_array($cat) && $cat === [])) {
+            $merge['category_id'] = $existing->category_id;
+            $filled++;
+        }
+
+        if ($merge !== []) {
+            $request->merge($merge);
+        }
+
+        return $filled;
+    }
+
+    protected function applyProductPdpFields(Request $request, Product $product): void
+    {
+        if (Schema::hasColumn('products', 'show_original_badge')) {
+            $product->show_original_badge = $request->boolean('show_original_badge') ? 1 : 0;
+        }
+        $this->storeNamedProductImage($request, $product, 'before_image', 'before');
+        $this->storeNamedProductImage($request, $product, 'after_image', 'after');
+        $this->syncProductPdpFeatures($request, $product);
+        $this->syncProductPdpBenefits($request, $product);
+        $this->syncProductPdpList($request, $product, 'pdp_ingredients', 'pdp_ingredients', 'images/ingredients', 'ing');
+    }
+
+    protected function syncProductPdpFeatures(Request $request, Product $product): void
+    {
+        if (!Schema::hasColumn('products', 'pdp_features') || !$request->exists('pdp_features')) {
+            return;
+        }
+        $rows = $request->input('pdp_features', []);
+        if (!is_array($rows)) {
+            return;
+        }
+        $out = [];
+        foreach ($rows as $i => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $title = trim((string) ($row['title'] ?? ''));
+            $image = trim((string) ($row['existing'] ?? ''));
+            $file = $request->file('pdp_features.' . $i . '.image');
+            if ($file instanceof UploadedFile) {
+                $path = ProductImageProcessor::store($file, 'images/features', time() . '_feat_' . $i);
+                if ($path) {
+                    $image = $path;
+                }
+            }
+            if ($title === '') {
+                continue;
+            }
+            $out[] = [
+                'title' => $title,
+                'image' => $image,
+            ];
+        }
+        $product->pdp_features = $out;
+    }
+
+    protected function syncProductPdpBenefits(Request $request, Product $product): void
+    {
+        if (!Schema::hasColumn('products', 'pdp_benefits') || !$request->exists('pdp_benefits')) {
+            return;
+        }
+        $rows = $request->input('pdp_benefits', []);
+        if (!is_array($rows)) {
+            return;
+        }
+        $out = [];
+        foreach ($rows as $i => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $title = trim((string) ($row['title'] ?? ''));
+            $text = trim((string) ($row['text'] ?? ''));
+            $image = trim((string) ($row['existing'] ?? ''));
+            $file = $request->file('pdp_benefits.' . $i . '.image');
+            if ($file instanceof UploadedFile) {
+                $path = ProductImageProcessor::store($file, 'images/benefits', time() . '_ben_' . $i);
+                if ($path) {
+                    $image = $path;
+                }
+            }
+            if ($title === '' && $text === '') {
+                continue;
+            }
+            $out[] = [
+                'title' => $title !== '' ? $title : $text,
+                'text' => $text,
+                'image' => $image,
+            ];
+        }
+        $product->pdp_benefits = $out;
+    }
+
+    protected function syncProductPdpList(Request $request, Product $product, string $column, string $input, string $dirRel, string $prefix): void
+    {
+        if (!Schema::hasColumn('products', $column) || !$request->exists($input)) {
+            return;
+        }
+        $rows = $request->input($input, []);
+        if (!is_array($rows)) {
+            return;
+        }
+        $out = [];
+        foreach ($rows as $i => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $title = trim((string) ($row['title'] ?? ''));
+            $text = trim((string) ($row['text'] ?? ''));
+            $image = trim((string) ($row['existing'] ?? ''));
+            $file = $request->file($input . '.' . $i . '.image');
+            if ($file instanceof UploadedFile) {
+                $path = ProductImageProcessor::store(
+                    $file,
+                    trim($dirRel, '/'),
+                    time() . '_' . $prefix . '_' . $i
+                );
+                if ($path) {
+                    $image = $path;
+                }
+            }
+            if ($title === '' && $text === '') {
+                continue;
+            }
+            $out[] = [
+                'title' => $title !== '' ? $title : $text,
+                'text' => $text,
+                'image' => $image,
+            ];
+        }
+        $product->{$column} = $out;
+    }
+
+    protected function storeNamedProductImage(Request $request, Product $product, string $field, string $prefix): void
+    {
+        if (!Schema::hasColumn('products', $field) || !$request->hasFile($field)) {
+            return;
+        }
+        $file = $request->file($field);
+        if (!$file instanceof UploadedFile) {
+            return;
+        }
+        $path = ProductImageProcessor::store($file, 'images/products', time() . '_' . $prefix);
+        if ($path) {
+            $product->{$field} = $path;
+        }
+    }
+
+    protected function storeGalleryFile($image, $productId): void
+    {
+        if (!$image instanceof UploadedFile) {
+            return;
+        }
+        $path = ProductImageProcessor::store($image, 'gallery');
+        if (!$path) {
+            return;
+        }
+        Gallerie::create([
+            'product_id' => $productId,
+            'photo' => $path,
+        ]);
+    }
+
+    protected function syncProductShades(Request $request, $productId): void
+    {
+        if (!Schema::hasTable('product_shades')) {
+            return;
+        }
+        if (!$request->exists('shades')) {
+            return;
+        }
+        $rows = $request->input('shades', []);
+        if (!is_array($rows)) {
+            return;
+        }
+        $keep = [];
+        foreach ($rows as $i => $row) {
+            $name = trim((string) ($row['name'] ?? ''));
+            $id = (int) ($row['id'] ?? 0);
+            if ($name === '' && $id <= 0) {
+                continue;
+            }
+            $shade = $id ? ProductShade::where('product_id', $productId)->find($id) : null;
+            if (!$shade) {
+                if ($name === '') {
+                    continue;
+                }
+                $shade = new ProductShade();
+                $shade->product_id = $productId;
+            }
+            if ($name !== '') {
+                $shade->name = $name;
+            }
+            $shade->color_code = trim((string) ($row['color_code'] ?? '')) ?: null;
+            $shade->sort = $i;
+            $file = $request->file('shades.' . $i . '.image');
+            if ($file instanceof UploadedFile) {
+                $path = ProductImageProcessor::store($file, 'images/shades', time() . '_' . $i);
+                if ($path) {
+                    $shade->image = $path;
+                }
+            }
+            if ($shade->name) {
+                $shade->save();
+                $keep[] = $shade->id;
+            }
+        }
+        $q = ProductShade::where('product_id', $productId);
+        if ($keep) {
+            $q->whereNotIn('id', $keep);
+        }
+        $q->delete();
+    }
+
+    protected function syncProductFaqs(Request $request, $productId): void
+    {
+        if (!Schema::hasTable('pfaqs') || !$request->exists('faqs')) {
+            return;
+        }
+        $rows = $request->input('faqs', []);
+        if (!is_array($rows)) {
+            return;
+        }
+        $questionCol = Schema::hasColumn('pfaqs', 'question') ? 'question' : (Schema::hasColumn('pfaqs', 'ques') ? 'ques' : null);
+        $answerCol = Schema::hasColumn('pfaqs', 'answer') ? 'answer' : (Schema::hasColumn('pfaqs', 'ans') ? 'ans' : null);
+        if (!$questionCol || !$answerCol) {
+            return;
+        }
+        $hasSort = Schema::hasColumn('pfaqs', 'sort');
+        $hasTimestamps = Schema::hasColumn('pfaqs', 'updated_at');
+        $keep = [];
+        foreach ($rows as $i => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $question = trim((string) ($row['question'] ?? ''));
+            $answer = trim((string) ($row['answer'] ?? ''));
+            $id = (int) ($row['id'] ?? 0);
+            if ($question === '' && $answer === '' && $id <= 0) {
+                continue;
+            }
+            if ($question === '') {
+                continue;
+            }
+            $payload = [
+                $questionCol => $question,
+                $answerCol => $answer,
+            ];
+            if ($hasSort) {
+                $payload['sort'] = $i;
+            }
+            if ($hasTimestamps) {
+                $payload['updated_at'] = now();
+            }
+            if ($id > 0) {
+                $exists = DB::table('pfaqs')->where('product_id', $productId)->where('id', $id)->exists();
+                if ($exists) {
+                    DB::table('pfaqs')->where('id', $id)->update($payload);
+                    $keep[] = $id;
+                    continue;
+                }
+            }
+            $payload['product_id'] = $productId;
+            if ($hasTimestamps) {
+                $payload['created_at'] = now();
+            }
+            $keep[] = (int) DB::table('pfaqs')->insertGetId($payload);
+        }
+        $del = DB::table('pfaqs')->where('product_id', $productId);
+        if ($keep) {
+            $del->whereNotIn('id', $keep);
+        }
+        $del->delete();
     }
 }

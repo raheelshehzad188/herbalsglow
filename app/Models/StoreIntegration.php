@@ -27,6 +27,7 @@ class StoreIntegration extends Model
         'catalog_enabled' => 'boolean',
         'events_enabled' => 'boolean',
         'connected_at' => 'datetime',
+        'extra_json' => 'array',
     ];
 
     protected $hidden = [
@@ -36,5 +37,10 @@ class StoreIntegration extends Model
     public function store()
     {
         return $this->belongsTo(Store::class, 'store_id');
+    }
+
+    public function hasAccessToken(): bool
+    {
+        return !empty($this->attributes['access_token'] ?? null);
     }
 }

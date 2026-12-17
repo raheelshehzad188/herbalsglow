@@ -5,7 +5,8 @@
   "groups": [
     {
       "id": "layout",
-      "label": "Homepage",
+      "label": "Homepage layout",
+      "description": "Pick which homepage design is live. Edit text & images in the Home 1 / Home 2 / Home 3 sections below.",
       "fields": [
         {
           "key": "layout.home_layout",
@@ -22,15 +23,134 @@
         {"key": "hero.enabled", "type": "boolean", "label": "Show hero", "default": true},
         {"key": "hero.show_button", "type": "boolean", "label": "Show hero button", "default": true},
         {"key": "categories.enabled", "type": "boolean", "label": "Show category strip", "default": true},
-        {"key": "homepage.show_featured", "type": "boolean", "label": "Show featured products", "default": true},
-        {"key": "homepage.show_sale", "type": "boolean", "label": "Show on-sale products", "default": true}
+        {"key": "homepage.show_featured", "type": "boolean", "label": "Show featured / new arrivals", "default": true},
+        {"key": "homepage.show_sale", "type": "boolean", "label": "Show flash / on-sale products", "default": true}
+      ]
+    },
+    {
+      "id": "home1",
+      "label": "Home 1 — Classic slider",
+      "description": "Used when Active homepage = Home 1. Top carousel slides: Admin → Home slider. Fashion banners and section titles below.",
+      "fields": [
+        {"key": "home1.banner1_image", "type": "image", "label": "Fashion banner 1 image (left)", "default": ""},
+        {"key": "home1.banner1_subtitle", "type": "text", "label": "Fashion banner 1 subtitle", "default": "NEW STYLE"},
+        {"key": "home1.banner1_title", "type": "textarea", "label": "Fashion banner 1 title", "default": "Get 65% Offer & Make New Fusion."},
+        {"key": "home1.banner1_button", "type": "text", "label": "Fashion banner 1 button", "default": "Shop Now"},
+        {"key": "home1.banner1_url", "type": "text", "label": "Fashion banner 1 link URL", "default": "/shop"},
+        {"key": "home1.banner2_image", "type": "image", "label": "Fashion banner 2 image (right)", "default": ""},
+        {"key": "home1.banner2_subtitle", "type": "text", "label": "Fashion banner 2 subtitle", "default": "Mega OFFER"},
+        {"key": "home1.banner2_title", "type": "textarea", "label": "Fashion banner 2 title", "default": "Make your New Styles with Our Products"},
+        {"key": "home1.banner2_button", "type": "text", "label": "Fashion banner 2 button", "default": "Shop Now"},
+        {"key": "home1.banner2_url", "type": "text", "label": "Fashion banner 2 link URL", "default": "/shop"},
+        {"key": "home1.categories_title", "type": "text", "label": "Categories section title", "default": "Our Categories"},
+        {"key": "home1.brands_title", "type": "text", "label": "Brands section title", "default": "Brand of Products"},
+        {"key": "home1.arrivals_title", "type": "text", "label": "New arrivals title", "default": "NEW ARRIVALS"},
+        {"key": "home1.flash_title", "type": "text", "label": "Flash sale title", "default": "Flash Sale"},
+        {"key": "home1.topselling_title", "type": "text", "label": "Top selling title", "default": "Top Selling Products"},
+        {"key": "home1.weekly_title", "type": "text", "label": "Weekly bestsellers title", "default": "Best Sell in this Week"},
+        {"key": "home1.best_title", "type": "text", "label": "Best products grid title", "default": "Flash Sale"},
+        {"key": "home1.view_all", "type": "text", "label": "View all link text", "default": "View All"}
+      ]
+    },
+    {
+      "id": "home2",
+      "label": "Home 2 — Split hero",
+      "description": "Used when Active homepage = Home 2 (currently common). Edit split hero, category tiles, promo banner and all section titles.",
+      "fields": [
+        {"key": "home2.hero_left_image", "type": "image", "label": "Hero left image", "default": ""},
+        {"key": "home2.hero_left_title", "type": "text", "label": "Hero left title", "default": "New Arrivals"},
+        {"key": "home2.hero_left_subtitle", "type": "text", "label": "Hero left subtitle", "default": "Special Collection"},
+        {"key": "home2.hero_right_image", "type": "image", "label": "Hero right image", "default": ""},
+        {"key": "home2.hero_right_title", "type": "text", "label": "Hero right title", "default": "30%"},
+        {"key": "home2.hero_right_subtitle", "type": "text", "label": "Hero right subtitle", "default": "Summer Sale"},
+        {"key": "home2.hero_button", "type": "text", "label": "Hero button text", "default": "Shop Now"},
+        {"key": "home2.hero_url", "type": "text", "label": "Hero link URL", "default": "/shop"},
+
+        {"key": "home2.tile1_image", "type": "image", "label": "Tile 1 image", "default": ""},
+        {"key": "home2.tile1_title", "type": "text", "label": "Tile 1 title", "default": "Floral Dresses"},
+        {"key": "home2.tile1_button", "type": "text", "label": "Tile 1 button", "default": "Shop Now"},
+        {"key": "home2.tile1_url", "type": "text", "label": "Tile 1 link URL", "default": "/shop"},
+        {"key": "home2.tile2_image", "type": "image", "label": "Tile 2 image", "default": ""},
+        {"key": "home2.tile2_title", "type": "text", "label": "Tile 2 title", "default": "Watch Collection"},
+        {"key": "home2.tile2_button", "type": "text", "label": "Tile 2 button", "default": "Shop Now"},
+        {"key": "home2.tile2_url", "type": "text", "label": "Tile 2 link URL", "default": "/shop"},
+        {"key": "home2.tile3_image", "type": "image", "label": "Tile 3 image", "default": ""},
+        {"key": "home2.tile3_title", "type": "text", "label": "Tile 3 title", "default": "Men’s Sneakers"},
+        {"key": "home2.tile3_button", "type": "text", "label": "Tile 3 button", "default": "Shop Now"},
+        {"key": "home2.tile3_url", "type": "text", "label": "Tile 3 link URL", "default": "/shop"},
+
+        {"key": "home2.categories_title", "type": "text", "label": "Categories section title", "default": "Our Categories"},
+        {"key": "home2.brands_title", "type": "text", "label": "Brands section title", "default": "Brand of Products"},
+        {"key": "home2.arrivals_title", "type": "text", "label": "New arrivals title", "default": "NEW ARRIVALS"},
+
+        {"key": "home2.promo_image", "type": "image", "label": "Promo / discount banner image", "default": ""},
+        {"key": "home2.promo_subtitle", "type": "text", "label": "Promo subtitle", "default": "New Style"},
+        {"key": "home2.promo_title", "type": "textarea", "label": "Promo title", "default": "Get 65% Offer & Make New Fusion."},
+        {"key": "home2.promo_button", "type": "text", "label": "Promo button", "default": "Shop Now"},
+        {"key": "home2.promo_url", "type": "text", "label": "Promo link URL", "default": "/shop"},
+
+        {"key": "home2.flash_title", "type": "text", "label": "Flash sale title", "default": "Flash Sale"},
+        {"key": "home2.topselling_title", "type": "text", "label": "Top selling title", "default": "Top Selling Products"},
+        {"key": "home2.weekly_title", "type": "text", "label": "Weekly bestsellers title", "default": "Best Sell in this Week"},
+        {"key": "home2.best_title", "type": "text", "label": "Best products grid title", "default": "Best Products"},
+        {"key": "home2.view_all", "type": "text", "label": "View all link text", "default": "View All"}
+      ]
+    },
+    {
+      "id": "home3",
+      "label": "Home 3 — Full-width slider",
+      "description": "Used when Active homepage = Home 3. Slider images: Admin → Home slider. Fallback hero text & dual promo banners below.",
+      "fields": [
+        {"key": "home3.hero_subtitle", "type": "text", "label": "Hero subtitle (fallback)", "default": "Classic Exclusive"},
+        {"key": "home3.hero_title", "type": "text", "label": "Hero title (fallback)", "default": "Summer’s Collection"},
+        {"key": "home3.hero_offer", "type": "text", "label": "Hero offer line (fallback)", "default": "Up to 40% OFF"},
+        {"key": "home3.hero_button", "type": "text", "label": "Hero button (fallback)", "default": "Go Shopping"},
+        {"key": "home3.hero_url", "type": "text", "label": "Hero link URL (fallback)", "default": "/shop"},
+
+        {"key": "home3.categories_title", "type": "text", "label": "Categories section title", "default": "Our Categories"},
+        {"key": "home3.arrivals_title", "type": "text", "label": "New arrivals title", "default": "NEW ARRIVALS"},
+
+        {"key": "home3.banner1_image", "type": "image", "label": "Promo banner 1 image", "default": ""},
+        {"key": "home3.banner1_subtitle", "type": "text", "label": "Promo banner 1 subtitle", "default": "New Style"},
+        {"key": "home3.banner1_title", "type": "textarea", "label": "Promo banner 1 title", "default": "Get 65% Offer & Make New Fusion."},
+        {"key": "home3.banner1_button", "type": "text", "label": "Promo banner 1 button", "default": "Shop Now"},
+        {"key": "home3.banner1_url", "type": "text", "label": "Promo banner 1 link URL", "default": "/shop"},
+        {"key": "home3.banner2_image", "type": "image", "label": "Promo banner 2 image", "default": ""},
+        {"key": "home3.banner2_subtitle", "type": "text", "label": "Promo banner 2 subtitle", "default": "New Style"},
+        {"key": "home3.banner2_title", "type": "textarea", "label": "Promo banner 2 title", "default": "Get 65% Offer & Make New Fusion."},
+        {"key": "home3.banner2_button", "type": "text", "label": "Promo banner 2 button", "default": "Shop Now"},
+        {"key": "home3.banner2_url", "type": "text", "label": "Promo banner 2 link URL", "default": "/shop"},
+
+        {"key": "home3.flash_title", "type": "text", "label": "Flash sale title", "default": "Flash Sale"},
+        {"key": "home3.topselling_title", "type": "text", "label": "Top selling title", "default": "Top Selling Products"},
+        {"key": "home3.weekly_title", "type": "text", "label": "Weekly bestsellers title", "default": "Best Sell in this Week"},
+        {"key": "home3.best_title", "type": "text", "label": "Best products grid title", "default": "Best Products"},
+        {"key": "home3.view_all", "type": "text", "label": "View all link text", "default": "View All"}
       ]
     },
     {
       "id": "header",
       "label": "Header & menu",
+      "description": "Top bar, scrolling marquee items (icon + text), logo and menus.",
       "fields": [
-        {"key": "header.announcement_bar", "type": "boolean", "label": "Show top bar", "default": true},
+        {"key": "header.announcement_bar", "type": "boolean", "label": "Show top bar (Account / Track / phone)", "default": true},
+        {"key": "header.show_marquee", "type": "boolean", "label": "Show scrolling marquee", "default": true},
+        {
+          "key": "header.marquee_items",
+          "type": "repeater",
+          "label": "Marquee items",
+          "description": "Each row is one marquee chip: emoji/icon + text. Leave empty to fall back to Welcome message.",
+          "item_fields": [
+            {"key": "icon", "label": "Icon / emoji", "type": "text", "placeholder": "✨"},
+            {"key": "text", "label": "Text", "type": "text", "placeholder": "Glow every day"}
+          ],
+          "default": [
+            {"icon": "✨", "text": "Glow every day"},
+            {"icon": "💚", "text": "Balance your body"},
+            {"icon": "🌸", "text": "Glow inside out"},
+            {"icon": "💥", "text": "Free Home Delivery"}
+          ]
+        },
         {"key": "header.show_logo", "type": "boolean", "label": "Show logo", "default": true},
         {"key": "header.show_search", "type": "boolean", "label": "Show search", "default": true},
         {"key": "header.show_cart", "type": "boolean", "label": "Show cart", "default": true},
@@ -59,8 +179,14 @@
     {
       "id": "product_detail",
       "label": "Product detail page",
+      "description": "Controls what appears on the single product page.",
       "fields": [
-        {"key": "products.show_tags", "type": "boolean", "label": "Show product tags", "default": true}
+        {
+          "key": "products.show_tags",
+          "type": "boolean",
+          "label": "Show product tags (Tags tab on detail page)",
+          "default": true
+        }
       ]
     },
     {

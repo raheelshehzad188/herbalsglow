@@ -16,9 +16,15 @@ use App\Http\Controllers\Front;
 */
 
 Route::get('/clear-cache', function() {
-     \Artisan::call('config:cache'); 
-     return 'Application cache cleared';
- });
+    foreach (['route:clear', 'view:clear', 'cache:clear', 'config:clear'] as $cmd) {
+        try {
+            \Artisan::call($cmd);
+        } catch (\Throwable $e) {
+            // ignore
+        }
+    }
+    return response('Application cache cleared', 200, ['Content-Type' => 'text/plain']);
+});
 Route::get('/test',[Admins\AdminController::class,'test'])->name('test');
 
 /* ===================== Super Admin (platform) ===================== */
@@ -39,6 +45,17 @@ Route::prefix('/superadmin')->name('superadmin.')->middleware('saas.suite')->gro
 
         Route::get('/website', [\App\Http\Controllers\SuperAdmin\CmsController::class, 'website'])->name('cms.website');
         Route::post('/website', [\App\Http\Controllers\SuperAdmin\CmsController::class, 'websiteSave'])->name('cms.website.save');
+
+        Route::get('/google-search-console', [\App\Http\Controllers\SuperAdmin\GoogleSearchConsoleController::class, 'index'])->name('gsc.index');
+        Route::post('/google-search-console', [\App\Http\Controllers\SuperAdmin\GoogleSearchConsoleController::class, 'save'])->name('gsc.save');
+        Route::get('/google-search-console/connect', [\App\Http\Controllers\SuperAdmin\GoogleSearchConsoleController::class, 'connect'])->name('gsc.connect');
+        Route::get('/google-search-console/callback', [\App\Http\Controllers\SuperAdmin\GoogleSearchConsoleController::class, 'callback'])->name('gsc.callback');
+        Route::post('/google-search-console/disconnect', [\App\Http\Controllers\SuperAdmin\GoogleSearchConsoleController::class, 'disconnect'])->name('gsc.disconnect');
+        Route::post('/google-search-console/test', [\App\Http\Controllers\SuperAdmin\GoogleSearchConsoleController::class, 'test'])->name('gsc.test');
+
+        Route::get('/integration-apps', [\App\Http\Controllers\SuperAdmin\IntegrationAppsController::class, 'index'])->name('integration_apps.index');
+        Route::post('/integration-apps', [\App\Http\Controllers\SuperAdmin\IntegrationAppsController::class, 'save'])->name('integration_apps.save');
+
         Route::get('/plans', [\App\Http\Controllers\SuperAdmin\CmsController::class, 'plans'])->name('cms.plans');
         Route::get('/themes-gallery', [\App\Http\Controllers\SuperAdmin\CmsController::class, 'themes'])->name('cms.themes');
         Route::get('/apps-directory', [\App\Http\Controllers\SuperAdmin\CmsController::class, 'apps'])->name('cms.apps');
@@ -154,6 +171,7 @@ Route::name('admins.')->prefix('/admin')->group(function () {
         Route::get('/dashboard',[Admins\AdminController::class,'dashboard'])->name('dashboard')->middleware('adminlogedin');
     
         Route::any('/category/{id?}/{delete?}',[Admins\AdminController::class,'category'])->name('category');
+        Route::any('/collection/{id?}/{delete?}',[Admins\AdminController::class,'collection'])->name('collection');
         Route::any('/colors/{id?}/{delete?}',[Admins\AdminController::class,'colors'])->name('colors');
         Route::any('/size/{id?}/{delete?}',[Admins\AdminController::class,'size'])->name('size');
         Route::any('/boxs/{id?}/{delete?}',[Admins\AdminController::class,'boxs'])->name('boxs');
@@ -176,11 +194,32 @@ Route::name('admins.')->prefix('/admin')->group(function () {
         Route::any('/news_letters/{id?}/{delete?}',[Admins\AdminController::class,'news_letters'])->name('news_letters');
         Route::get('/products',[Admins\AdminController::class,'products'])->name('products');
         Route::any('/product_form/{id?}',[Admins\AdminController::class,'product_form'])->name('product_form');
+        Route::get('/seo/ctr', [\App\Http\Controllers\Admins\SeoCtrController::class, 'show'])->name('seo.ctr');
         Route::get('/pages',[Admins\AdminController::class,'pages'])->name('pages');
+        Route::get('/menus', [\App\Http\Controllers\Admins\MenuController::class, 'index'])->name('menus');
+        Route::post('/menus', [\App\Http\Controllers\Admins\MenuController::class, 'store'])->name('menus.store');
+        Route::get('/menus/{id}', [\App\Http\Controllers\Admins\MenuController::class, 'edit'])->name('menus.edit');
+        Route::post('/menus/{id}', [\App\Http\Controllers\Admins\MenuController::class, 'update'])->name('menus.update');
+        Route::get('/menus/{id}/delete', [\App\Http\Controllers\Admins\MenuController::class, 'destroy'])->name('menus.destroy');
+        Route::post('/menus/{id}/items', [\App\Http\Controllers\Admins\MenuController::class, 'storeItem'])->name('menus.items.store');
+        Route::post('/menus/{id}/items/sort', [\App\Http\Controllers\Admins\MenuController::class, 'sortItems'])->name('menus.items.sort');
+        Route::post('/menus/{id}/items/{itemId}', [\App\Http\Controllers\Admins\MenuController::class, 'updateItem'])->name('menus.items.update');
+        Route::get('/menus/{id}/items/{itemId}/delete', [\App\Http\Controllers\Admins\MenuController::class, 'destroyItem'])->name('menus.items.destroy');
+        Route::get('/menus', [\App\Http\Controllers\Admins\MenuController::class, 'index'])->name('menus');
+        Route::post('/menus', [\App\Http\Controllers\Admins\MenuController::class, 'store'])->name('menus.store');
+        Route::get('/menus/{id}', [\App\Http\Controllers\Admins\MenuController::class, 'edit'])->name('menus.edit');
+        Route::post('/menus/{id}', [\App\Http\Controllers\Admins\MenuController::class, 'update'])->name('menus.update');
+        Route::get('/menus/{id}/delete', [\App\Http\Controllers\Admins\MenuController::class, 'destroy'])->name('menus.destroy');
+        Route::post('/menus/{id}/items', [\App\Http\Controllers\Admins\MenuController::class, 'storeItem'])->name('menus.items.store');
+        Route::post('/menus/{id}/items/sort', [\App\Http\Controllers\Admins\MenuController::class, 'sortItems'])->name('menus.items.sort');
+        Route::post('/menus/{id}/items/{itemId}', [\App\Http\Controllers\Admins\MenuController::class, 'updateItem'])->name('menus.items.update');
+        Route::get('/menus/{id}/items/{itemId}/delete', [\App\Http\Controllers\Admins\MenuController::class, 'destroyItem'])->name('menus.items.destroy');
         Route::get('/msections',[Admins\AdminController::class,'msections'])->name('msections'); 
         Route::get('/dsection/{id?}',[Admins\AdminController::class,'dsection'])->name('dsection');
-        Route::get('/setting',[Admins\AdminController::class,'setting'])->name('setting');
-        Route::any('/setting/{id?}',[Admins\AdminController::class,'setting'])->name('setting');
+        Route::get('/setting', [Admins\AdminController::class, 'setting'])->name('setting');
+        Route::match(['get', 'post'], '/setting/{section}', [Admins\AdminController::class, 'setting'])
+            ->where('section', 'general|homepage|social|seo|permalinks|theme')
+            ->name('setting.section');
         Route::get('/theme-settings',[Admins\AdminController::class,'themeSettings'])->name('theme_settings');
         Route::post('/theme-settings',[Admins\AdminController::class,'themeSettings']);
         Route::get('/learn_setting',[Admins\AdminController::class,'learn_setting'])->name('learn_setting');
@@ -197,6 +236,7 @@ Route::name('admins.')->prefix('/admin')->group(function () {
         Route::get('/sections/delete/{id}',[Admins\AdminController::class,'section_delete'])->name('section_delete');
         Route::post('/get_subCategory_html',[Admins\AdminController::class,'get_subCategory_html'])->name('get_subCategory_html');
         Route::any('/update_product_status',[Admins\AdminController::class,'update_product_status'])->name('update_product_status');
+        Route::post('/update_product_featured',[Admins\AdminController::class,'update_product_featured'])->name('update_product_featured');
         Route::post('/show_on_home',[Admins\AdminController::class,'show_on_home'])->name('show_on_home');
         Route::post('/update_review_status',[Admins\AdminController::class,'update_review_status'])->name('update_review_status');
         Route::any('/review',[Admins\AdminController::class,'review'])->name('review');
@@ -204,6 +244,8 @@ Route::name('admins.')->prefix('/admin')->group(function () {
     
         Route::get('/posts',[Admins\AdminController::class,'posts'])->name('posts');
         Route::get('/admin',[Admins\AdminController::class,'admin'])->name('admin');
+        Route::get('/profile',[Admins\AdminController::class,'profile'])->name('profile');
+        Route::post('/profile',[Admins\AdminController::class,'updateProfile'])->name('profile.update');
         Route::post('/create_admin',[Admins\AdminController::class,'create_admin'])->name('create_admin');
         Route::post('/update_admin',[Admins\AdminController::class,'update_admin'])->name('update_admin');
         Route::get('/delete_admin/{id}',[Admins\AdminController::class,'delete_admin'])->name('delete_admin');
@@ -215,8 +257,14 @@ Route::name('admins.')->prefix('/admin')->group(function () {
         Route::any('/clients/{id?}/{delete?}',[Admins\AdminController::class,'clients'])->name('clients');
         Route::any('/payment-methods/{id?}/{delete?}',[Admins\AdminController::class,'payment_methods'])->name('payment_methods');
         Route::any('/faq/{id?}/{delete?}',[Admins\AdminController::class,'faq'])->name('faq');
+        Route::any('/testimonials/{id?}/{delete?}',[\App\Http\Controllers\Admins\TestimonialController::class,'index'])->name('testimonials');
         Route::get('/integrations',[Admins\IntegrationController::class,'index'])->name('integrations');
         Route::post('/integrations',[Admins\IntegrationController::class,'save'])->name('integrations.save');
+        Route::get('/integrations/meta/connect',[Admins\IntegrationController::class,'connectMeta'])->name('integrations.meta.connect');
+        Route::get('/integrations/meta/callback',[Admins\IntegrationController::class,'callbackMeta'])->name('integrations.meta.callback');
+        Route::get('/integrations/tiktok/connect',[Admins\IntegrationController::class,'connectTikTok'])->name('integrations.tiktok.connect');
+        Route::get('/integrations/tiktok/callback',[Admins\IntegrationController::class,'callbackTikTok'])->name('integrations.tiktok.callback');
+        Route::post('/integrations/{provider}/disconnect',[Admins\IntegrationController::class,'disconnect'])->name('integrations.disconnect');
         Route::post('/integrations/{provider}/sync-catalog',[Admins\IntegrationController::class,'syncCatalog'])->name('integrations.sync');
         Route::post('/integrations/{provider}/test-event',[Admins\IntegrationController::class,'testEvent'])->name('integrations.test_event');
 
@@ -233,6 +281,11 @@ Route::name('admins.')->prefix('/admin')->group(function () {
         Route::get('/import-data/shopify/status', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'progress'])->name('import_data.status');
         Route::post('/import-data/config', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'saveConfig'])->name('import_data.config');
         Route::post('/import-data/start', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'start'])->name('import_data.start');
+        Route::post('/import-data/reviews-only', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'startReviewsOnly'])->name('import_data.reviews_only');
+        Route::post('/import-data/blogs-only', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'startBlogsOnly'])->name('import_data.blogs_only');
+        Route::post('/import-data/categories-only', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'startCategoriesOnly'])->name('import_data.categories_only');
+        Route::post('/import-data/brands-only', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'startBrandsOnly'])->name('import_data.brands_only');
+        Route::post('/import-data/pages-only', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'startPagesOnly'])->name('import_data.pages_only');
         Route::post('/import-data/tick', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'tickBatch'])->name('import_data.tick');
         Route::post('/import-data/shopify/import', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'start'])->name('import_data.import');
         Route::get('/import-data/progress', [\App\Http\Controllers\Admins\ShopifyImportController::class, 'progress'])->name('import_data.progress');
@@ -276,10 +329,21 @@ Route::get('/products/{id}',[Front\FrontController::class,'product_detail']);
 Route::get('/tags/{id}',[Front\FrontController::class,'tags_detail']);
 Route::get('/blog',[Front\FrontController::class,'blogs']);
 Route::get('/blogs',[Front\FrontController::class,'blogs']);
+Route::get('/blogs/{blogHandle}/{articleHandle}',[Front\FrontController::class,'blog_detail_shopify']);
+Route::get('/blogs/{blogHandle}',[Front\FrontController::class,'blog_category_shopify']);
 Route::get('/blog/{id}',[Front\FrontController::class,'blog_detail']);
+Route::get('/categories',[Front\FrontController::class,'categories_index']);
 Route::get('/category/{slug}',[Front\FrontController::class,'category_detail']);
+Route::get('/categories/{slug}',[Front\FrontController::class,'category_detail']);
+Route::get('/collections/all',[Front\FrontController::class,'collections'])->name('collections');
+Route::get('/collections', function () {
+    return redirect(collections_index_url(), 301);
+});
+Route::get('/collections/{handle}',[Front\FrontController::class,'collection_detail'])->where('handle', '^(?!all$).+');
+Route::get('/collection/{handle}',[Front\FrontController::class,'collection_detail']);
 Route::get('/blog_category/{id}',[Front\FrontController::class,'blog_category']);
 Route::get('/shape/{id}',[Front\FrontController::class,'shape_detail']);
+Route::get('/brands',[Front\FrontController::class,'brands_index']);
 Route::get('/brand/{id}',[Front\FrontController::class,'brand_detail']);
 Route::get('/product-tag/{id}',[Front\FrontController::class,'tags_detail']);
 Route::get('/search',[Front\FrontController::class,'search_results']);
@@ -304,11 +368,13 @@ Route::get('guest_checkout', [Front\FrontController::class,'guest_checkout']);
 Route::get('track_order', [Front\FrontController::class,'track_order']);
 Route::get('thankyou/{id}', [Front\FrontController::class,'thankyou'])->name('thankyou');
 
-Route::get('/page/{id}',[Front\FrontController::class,'page_detail']);
+Route::get('/page/{slug}',[Front\FrontController::class,'page_detail']);
+Route::get('/pages/{slug}',[Front\FrontController::class,'page_detail']);
 Route::get('/about',[Front\FrontController::class,'about'])->name('about');
 Route::get('/shipping',[Front\FrontController::class,'shipping'])->name('shipping');
 Route::get('/learn',[Front\FrontController::class,'learn'])->name('learn');
 Route::get('/faq',[Front\FrontController::class,'faq'])->name('faq');
+Route::get('/reviews',[Front\FrontController::class,'reviews'])->name('reviews');
 Route::post('/order',[Front\FrontController::class,'order'])->name('order');
 Route::post('/cart_data',[Front\FrontController::class,'cart_data'])->name('cart_data');
 Route::post('/hearder_cart',[Front\FrontController::class,'hearder_cart'])->name('hearder_cart');

@@ -13,7 +13,7 @@
             <span class="devider">/</span>
             <span><a href="{{ url('/blog') }}">Blogs</a></span>
             <span class="devider">/</span>
-            <span><a href="{{ url('/blog/' . $v->slug) }}">{{ $title }}</a></span>
+            <span><a href="{{ blog_url($v) }}">{{ $title }}</a></span>
         </div>
         <div class="blog-heading about-heading">
             <h1 class="heading">{{ $title }}</h1>
@@ -50,10 +50,10 @@
                             <div class="blog-post">
                                 <div class="blogs-wrapper">
                                     <div class="wrapper-img">
-                                        <a href="{{ url('/blog/' . $p->slug) }}"><img src="{{ $pi }}" alt="{{ $pt }}"></a>
+                                        <a href="{{ blog_url($p) }}"><img src="{{ $pi }}" alt="{{ $pt }}"></a>
                                     </div>
                                     <div class="wrapper-info">
-                                        <a href="{{ url('/blog/' . $p->slug) }}" class="about-details wrapper-details">{{ $pt }}</a>
+                                        <a href="{{ blog_url($p) }}" class="about-details wrapper-details">{{ $pt }}</a>
                                     </div>
                                 </div>
                             </div>

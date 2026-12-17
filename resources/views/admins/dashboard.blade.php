@@ -11,26 +11,26 @@
 <div class="sa-grid sa-grid-4">
     <a class="sa-card sa-stat sa-stat-link" href="{{ url('/admin/orders') }}">
         <div class="label">New orders</div>
-        <div class="value">{{ count($unrorders) }}</div>
+        <div class="value">{{ $unrorders }}</div>
     </a>
     <a class="sa-card sa-stat sa-stat-link" href="{{ url('/admin/complete_orders') }}">
         <div class="label">Completed</div>
-        <div class="value">{{ count($corders) }}</div>
+        <div class="value">{{ $corders }}</div>
     </a>
     <a class="sa-card sa-stat sa-stat-link" href="{{ route('admins.products') }}">
         <div class="label">Products</div>
-        <div class="value">{{ count($products) }}</div>
+        <div class="value">{{ $products }}</div>
     </a>
     <a class="sa-card sa-stat sa-stat-link" href="{{ route('admins.category') }}">
         <div class="label">Categories</div>
-        <div class="value">{{ count($categories) }}</div>
+        <div class="value">{{ $categories }}</div>
     </a>
 </div>
 
 <div class="sa-grid sa-grid-2">
     <div class="sa-card">
         <h3>Reviews</h3>
-        <p class="sa-muted">{{ count($rating) }} total · {{ count($urreviews) }} unread</p>
+        <p class="sa-muted">{{ $rating }} total · {{ $urreviews }} unread</p>
         <a class="sa-btn sa-btn-secondary" href="{{ url('/admin/review') }}">Open reviews</a>
     </div>
     <div class="sa-card">

@@ -5,7 +5,7 @@
     $title = $post->title ?? 'Blog';
     $description = $post->description ?? '';
     $keywords = $post->keywords ?? '';
-    $canonical = seo_canonical(url('/blog/' . ($post->slug ?? '')));
+    $canonical = seo_canonical($post ? blog_url($post) : url('/blog'));
 @endphp
 <title>{{ $title }}</title>
 <meta name="title" content="{{ $title }}" />

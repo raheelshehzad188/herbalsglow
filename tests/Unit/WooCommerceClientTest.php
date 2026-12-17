@@ -34,6 +34,19 @@ class WooCommerceClientTest extends TestCase
         $this->assertNull(WooCommerceClient::productSlug([]));
     }
 
+    public function test_reads_yoast_seo_from_product_meta()
+    {
+        $seo = WooCommerceClient::productSeo([
+            'short_description' => 'Fallback',
+            'meta_data' => [
+                ['key' => '_yoast_wpseo_title', 'value' => 'Yoast title'],
+                ['key' => '_yoast_wpseo_metadesc', 'value' => 'Yoast desc'],
+            ],
+        ]);
+        $this->assertSame('Yoast title', $seo['seo_title']);
+        $this->assertSame('Yoast desc', $seo['seo_description']);
+    }
+
     public function test_rejects_invalid_store_urls()
     {
         $bad = ['javascript:alert(1)', 'localhost', 'http://127.0.0.1', '10.0.0.8', 'ftp://shop.example.com', ''];

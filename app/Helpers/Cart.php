@@ -15,6 +15,11 @@ class Cart
     public static function add($product_id, $qty){
         $cart = [];
         $product = Product::find($product_id);
+        if (!$product) {
+            return false;
+        }
+        $unit = (float) ($product->discount_price ?: $product->selling_price);
+        $qty = max(1, (int) $qty);
         $set = false;
         $index = 0;
 
@@ -26,31 +31,23 @@ class Cart
                     $set = true;
                 }
             }
-            ///Cart Exists But Item is NEW
             if(!$set){
-                $cart['amount'] += $qty * $product->discount_price;
+                $cart['amount'] += $qty * $unit;
                 $cart['qty'] += $qty ;
                 array_push($cart['items'],['id' => $product_id, 'qty' => $qty]);
             }
             else{
-                if($qty < $cart['items'][$index]['qty']){
-                    $cart['amount'] -= ($cart['items'][$index]['qty'] - $qty) * $product->discount_price;
-                    $cart['qty'] -= $cart['items'][$index]['qty'] - $qty;
-                }else if ($qty > $cart['items'][$index]['qty']){
-                    $cart['amount'] += ($qty - $cart['items'][$index]['qty']) * $product->discount_price;
-                    $cart['qty'] += $qty - $cart['items'][$index]['qty'];
-                }
-                $cart['items'][$index]['qty'] = $qty;
+                // Increment existing line (Add to Cart), not replace qty.
+                $cart['items'][$index]['qty'] += $qty;
+                $cart['amount'] += $qty * $unit;
+                $cart['qty'] += $qty;
             }
         }
 
         else{
-            $setting = DB::table('setting')
-    ->where('id', '=', '1')
-    ->first();
             $cart = [
                 'qty' => $qty,
-                'amount' => $product->discount_price * $qty,
+                'amount' => $unit * $qty,
                 'items' => [
                     ['id' => $product_id,
                         'qty' => $qty,
@@ -61,7 +58,7 @@ class Cart
         Session::put('cart',$cart);
         
         // Save to database with IP address
-        self::saveToDatabase($product_id, $qty, $product->discount_price);
+        self::saveToDatabase($product_id, $set ? $cart['items'][$index]['qty'] : $qty, $unit);
         
         return true;
     }

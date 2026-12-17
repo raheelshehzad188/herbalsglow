@@ -11,7 +11,7 @@ $xmlString .='</url>';
 
 foreach($products as $k =>$pd) {
     $xmlString .='<url>';
-    $xmlString .='<loc>'.url($pd->slug).'</loc>';
+    $xmlString .='<loc>'.product_url($pd).'</loc>';
     $xmlString .='<priority>1.0</priority>';
     $xmlString .='<changefreq>daily</changefreq>';
     $xmlString .='</url>\n';

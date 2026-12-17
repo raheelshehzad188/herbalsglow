@@ -82,6 +82,9 @@ class DomainResolver
      */
     public static function allowsSaasSuite(?string $host = null): bool
     {
+        if (!config('saas.suite_enabled', true)) {
+            return false;
+        }
         if (!self::hasPrimaryDomain()) {
             return true;
         }

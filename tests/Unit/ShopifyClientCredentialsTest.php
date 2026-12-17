@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Services\Shopify\ShopifyAdminClient;
 use App\Services\Shopify\ShopifyAuthService;
+use App\Services\Shopify\ShopifyClient;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
@@ -64,5 +65,73 @@ class ShopifyClientCredentialsTest extends TestCase
         ]);
         $this->expectExceptionMessage('Unable to authenticate with Shopify');
         (new ShopifyAuthService())->requestToken('zenmart.myshopify.com', 'cid', 'csecret');
+    }
+
+    public function test_extracts_shopify_seo_and_review_json()
+    {
+        $seo = ShopifyClient::extractSeo([
+            'seo' => ['title' => 'Buy Virilo Max', 'description' => 'SEO desc'],
+            'metafields' => ['nodes' => []],
+        ]);
+        $this->assertSame('Buy Virilo Max', $seo['seo_title']);
+        $this->assertSame('SEO desc', $seo['seo_description']);
+
+        $reviews = ShopifyClient::extractReviews([
+            'id' => 'gid://shopify/Product/9628092727581',
+            'metafields' => ['nodes' => [[
+                'namespace' => 'reviews',
+                'key' => 'items',
+                'value' => json_encode([[
+                    'id' => 11,
+                    'author' => 'ATiF NAWAZ',
+                    'body' => 'I am Satisfied',
+                    'rating' => ['value' => '5.0'],
+                ]]),
+            ]]],
+        ]);
+        $this->assertCount(1, $reviews);
+        $this->assertSame('ATiF NAWAZ', $reviews[0]['author']);
+        $this->assertSame(5, $reviews[0]['rating']);
+        $this->assertSame('9628092727581', $reviews[0]['product_id']);
+    }
+
+    public function test_parses_judgeme_widget_html_reviews()
+    {
+        $html = <<<'HTML'
+<div class='jdgm-rev-widg' data-number-of-reviews='2'>
+<div class='jdgm-rev jdgm-divider-top' data-review-id='abc-1'>
+<span class='jdgm-rev__rating' data-score='5'></span>
+<span class='jdgm-rev__author'>Jameel</span>
+<b class='jdgm-rev__title'>Nice</b>
+<div class='jdgm-rev__body'><p>nice personal drops</p></div>
+</div>
+<div class='jdgm-rev jdgm-divider-top' data-review-id='abc-2'>
+<span class='jdgm-rev__rating' data-score='4'></span>
+<span class='jdgm-rev__author'>Asif</span>
+<div class='jdgm-rev__body'><p>Works great</p></div>
+</div>
+</div>
+HTML;
+        $fromHtml = ShopifyClient::parseJudgeMeHtml($html, 'gid://shopify/Product/9956472160541');
+        $this->assertCount(2, $fromHtml);
+        $this->assertSame('Jameel', $fromHtml[0]['author']);
+        $this->assertSame(5, $fromHtml[0]['rating']);
+        $this->assertSame('9956472160541', $fromHtml[0]['product_id']);
+        $this->assertStringContainsString('nice personal drops', $fromHtml[0]['body']);
+
+        $extracted = ShopifyClient::extractReviews([
+            'id' => 'gid://shopify/Product/9956472160541',
+            'metafields' => ['nodes' => [
+                ['namespace' => 'judgeme', 'key' => 'widget', 'value' => $html],
+                ['namespace' => 'reviews', 'key' => 'rating_count', 'value' => '18'],
+            ]],
+        ]);
+        $this->assertCount(2, $extracted);
+        $this->assertSame(18, ShopifyClient::extractReviewCount([
+            'metafields' => ['nodes' => [
+                ['namespace' => 'reviews', 'key' => 'rating_count', 'value' => '18'],
+                ['namespace' => 'judgeme', 'key' => 'badge', 'value' => "data-number-of-reviews='18'"],
+            ]],
+        ]));
     }
 }

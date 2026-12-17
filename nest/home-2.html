@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nest &amp; Nook &mdash; Rooms That Hold Their Quiet</title>
+<meta name="description" content="An editorial look at the Nest & Nook collection: handmade ceramics, jute and brass for calm, considered rooms.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="home2">
+
+<!-- ============ SVG icon sprite ============ -->
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M1 6.5h11.5v9H1zM12.5 9.5h4.2l3.3 3v3h-7.5z"/><circle cx="6" cy="17.5" r="1.9"/><circle cx="16.5" cy="17.5" r="1.9"/><path d="M1 15.5h2.2M8 17.5h6.6M20 15.5h1.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.3 12.2l2.6 2.6 4.9-5.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M20.2 12a8.2 8.2 0 1 1-2.6-6"/><path d="M17.4 2.9v3.4h-3.4"/><path d="M12 7.6V12l2.9 1.9"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.2" y="5.6" width="19.6" height="12.8" rx="2.2"/><circle cx="12" cy="12" r="2.9"/><path d="M5.8 9.4v5.2M18.2 9.4v5.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.1"/><path d="M15.8 15.8L21 21"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.8" r="4.1"/><path d="M4.3 20.4c.6-4.1 3.9-6.4 7.7-6.4s7.1 2.3 7.7 6.4"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M1.6 2.6h3.1l2.6 11.6h10.5l2.3-8.2H6.1"/><circle cx="9.2" cy="19.4" r="1.7"/><circle cx="17.4" cy="19.4" r="1.7"/></symbol>
+  <symbol id="i-cart-solid" viewBox="0 0 24 24"><path d="M1.6 2.6h3.1l2.6 11.6h10.5l2.3-8.2H6.1"/><circle cx="9.2" cy="19.4" r="1.9"/><circle cx="17.4" cy="19.4" r="1.9"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9.1" r="6"/><circle cx="12" cy="9.1" r="2.4"/><path d="M8.1 14.2l-1.5 7 5.4-2.9 5.4 2.9-1.5-7"/></symbol>
+  <symbol id="i-vase" viewBox="0 0 24 24"><path d="M12 6.6c0-2 .9-3.6 2.6-4.4M12 6.6c0-1.8-1-3.1-2.6-3.6M12 6.6v2"/><path d="M7.6 8.6h8.8c0 2.1-1.5 3-1.5 5.2 0 2.6 1.9 3.3 1.9 5.4 0 1.5-1.3 2.4-4.8 2.4s-4.8-.9-4.8-2.4c0-2.1 1.9-2.8 1.9-5.4 0-2.2-1.5-3.1-1.5-5.2z"/><path d="M9.7 16.6h4.6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 2.6l8.7 4.4v10L12 21.4 3.3 17V7z"/><path d="M3.3 7L12 11.4 20.7 7M12 11.4v10"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M11.4 2.4H21v9.6L11.6 21.4a1.6 1.6 0 0 1-2.3 0L2.6 14.7a1.6 1.6 0 0 1 0-2.3z"/><circle cx="16.6" cy="7" r="1.6"/></symbol>
+  <symbol id="i-return" viewBox="0 0 24 24"><path d="M12 1.9l3 1.9 3.4-.6.9 3.3 2.8 2-1.7 3 1.7 3-2.8 2-.9 3.3-3.4-.6-3 1.9-3-1.9-3.4.6-.9-3.3-2.8-2 1.7-3-1.7-3 2.8-2 .9-3.3 3.4.6z"/><path d="M15.3 10.2A4 4 0 0 0 8.6 12"/><path d="M15.4 8.1v2.4H13"/><path d="M8.7 13.8A4 4 0 0 0 15.4 12"/><path d="M8.6 15.9v-2.4H11"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.2l8 3v6.2c0 5-3.4 8.9-8 10.4-4.6-1.5-8-5.4-8-10.4V5.2z"/><path d="M12 8.1l3.1 2.6v4.2H8.9v-4.2z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M21.3 16.9v2.9a1.9 1.9 0 0 1-2.1 1.9 19.1 19.1 0 0 1-8.3-3 18.8 18.8 0 0 1-5.8-5.8 19.1 19.1 0 0 1-3-8.4A1.9 1.9 0 0 1 4 2.4h2.9a1.9 1.9 0 0 1 1.9 1.6c.1 1 .3 1.9.7 2.8a1.9 1.9 0 0 1-.4 2L7.9 10a15 15 0 0 0 5.8 5.8l1.2-1.2a1.9 1.9 0 0 1 2-.4c.9.3 1.8.6 2.8.7a1.9 1.9 0 0 1 1.6 2z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.4" y="4.6" width="19.2" height="14.8" rx="2.2"/><path d="M2.8 6.4L12 13l9.2-6.6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10.2c0 6-8 12.2-8 12.2s-8-6.2-8-12.2a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+  <symbol id="i-mail-solid" viewBox="0 0 24 24"><rect x="2.4" y="4.6" width="19.2" height="14.8" rx="2.4"/><path d="M2.8 6.4L12 13l9.2-6.6"/></symbol>
+  <symbol id="i-facebook" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.4"/><circle cx="12" cy="12" r="4.4"/><circle cx="17.4" cy="6.6" r="1.2"/></symbol>
+  <symbol id="i-pinterest" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12c0 4.2 2.6 7.8 6.2 9.3-.1-.8-.2-2 0-2.9.2-.8 1.3-5.4 1.3-5.4s-.3-.6-.3-1.6c0-1.5.9-2.6 1.9-2.6.9 0 1.3.7 1.3 1.5 0 .9-.6 2.3-.9 3.6-.3 1.1.5 2 1.6 2 1.9 0 3.4-2 3.4-5 0-2.6-1.9-4.4-4.5-4.4-3.1 0-4.9 2.3-4.9 4.7 0 .9.3 1.9.8 2.4.1.1.1.2.1.3l-.3 1.2c0 .2-.2.2-.4.1-1.4-.7-2.2-2.7-2.2-4.3 0-3.5 2.5-6.7 7.3-6.7 3.8 0 6.8 2.7 6.8 6.4 0 3.8-2.4 6.9-5.7 6.9-1.1 0-2.2-.6-2.5-1.3l-.7 2.6c-.3 1-1 2.3-1.5 3 1.1.3 2.3.5 3.5.5 5.5 0 10-4.5 10-10S17.5 2 12 2z"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.6 2.6 0 0 0-1.8 1.8A27 27 0 0 0 2 12a27 27 0 0 0 .4 4.8 2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8A27 27 0 0 0 22 12a27 27 0 0 0-.4-4.8zM10 15.2V8.8l5.5 3.2z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3.5 12h16.4M14.2 6.1L20 12l-5.8 5.9"/></symbol>
+  <symbol id="i-sprig" viewBox="0 0 30 16"><path d="M1.6 13.4C7 12.2 12.8 9.8 18.4 6.5 21.9 4.5 25.3 3.1 28.4 2.5" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><g fill="currentColor" stroke="none"><ellipse cx="7" cy="9.3" rx="3.2" ry="1.75" transform="rotate(-26 7 9.3)"/><ellipse cx="13.5" cy="6.5" rx="3.2" ry="1.75" transform="rotate(-29 13.5 6.5)"/><ellipse cx="20.2" cy="3.8" rx="3.2" ry="1.75" transform="rotate(-25 20.2 3.8)"/><ellipse cx="6.1" cy="13.5" rx="3" ry="1.65" transform="rotate(25 6.1 13.5)"/><ellipse cx="12.7" cy="10.7" rx="3" ry="1.65" transform="rotate(21 12.7 10.7)"/><ellipse cx="19.3" cy="7.9" rx="3" ry="1.65" transform="rotate(25 19.3 7.9)"/></g></symbol>
+
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.7C7.4 17.6 2.6 14.1 2.6 9.5A5 5 0 0 1 12 6.9a5 5 0 0 1 9.4 2.6c0 4.6-4.8 8.1-9.4 11.2z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3.5 7h11M18.5 7h2M3.5 17h2M9.5 17h11"/><circle cx="16.5" cy="7" r="2.4"/><circle cx="7.5" cy="17" r="2.4"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 4.5L7.5 12 15 19.5"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 4.5L16.5 12 9 19.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.8 6.4h16.4M9.4 6.4V4.2h5.2v2.2M5.8 6.4l1 13.4h10.4l1-13.4M10 10.2v6M14 10.2v6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="7" height="7" rx="1.4"/><rect x="13.6" y="3.4" width="7" height="7" rx="1.4"/><rect x="3.4" y="13.6" width="7" height="7" rx="1.4"/><rect x="13.6" y="13.6" width="7" height="7" rx="1.4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="3.4" y="4.4" width="17.2" height="5.6" rx="1.4"/><rect x="3.4" y="14" width="17.2" height="5.6" rx="1.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.1"/><path d="M15.8 15.8L21 21M8 10.6h5.2M10.6 8v5.2"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21.4 2.6L10.8 13.2M21.4 2.6l-6.8 18.8-3.8-8.2-8.2-3.8z"/></symbol>
+  <symbol id="i-leaf-badge" viewBox="0 0 24 24"><path d="M4.5 19.5c0-7 5-12 15-12.6-.6 10-5.6 15-12.6 15"/><path d="M4.5 19.5C8 16 11 13.6 15.5 11.5"/></symbol>
+</svg>
+
+<!-- ============ Announcement bar ============ -->
+<div class="topbar">
+  <div class="container">
+    <ul class="topbar__list">
+      <li class="topbar__item"><svg class="icon"><use href="#i-truck"/></svg>Free Delivery on Orders Over PKR 3000</li>
+      <li class="topbar__item"><svg class="icon"><use href="#i-check"/></svg>Secure Packaging</li>
+      <li class="topbar__item"><svg class="icon"><use href="#i-clock"/></svg>7 Days Easy Returns</li>
+      <li class="topbar__item"><svg class="icon"><use href="#i-cash"/></svg>Cash on Delivery Available</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============ Header ============ -->
+<header class="header">
+  <div class="container header__inner">
+    <a class="logo" href="#" aria-label="Nest &amp; Nook — Home Decor">
+      <img class="logo__mark" src="images/logo/leaf.png" alt="" width="52" height="46">
+      <span class="logo__text">
+        <span class="logo__name">Nest &amp; Nook</span>
+        <span class="logo__tag">Home Decor</span>
+      </span>
+    </a>
+
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+
+    <nav class="nav" id="primary-nav" aria-label="Primary">
+      <ul class="nav__list">
+        <li><a class="nav__link is-active" href="index.html" aria-current="page">Home</a></li>
+        <li><a class="nav__link" href="shop.html">Shop</a></li>
+        <li><a class="nav__link" href="about.html">About Us</a></li>
+        <li><a class="nav__link" href="#">Blog</a></li>
+        <li><a class="nav__link" href="index.html#inspiration">Inspiration</a></li>
+        <li><a class="nav__link" href="contact.html">Contact Us</a></li>
+      </ul>
+    </nav>
+
+    <div class="header__actions">
+      <button class="icon-btn js-search-toggle" type="button" aria-label="Search" aria-expanded="false">
+        <svg class="icon icon--md"><use href="#i-search"/></svg>
+      </button>
+      <a class="icon-btn" href="#" aria-label="My account">
+        <svg class="icon icon--md"><use href="#i-user"/></svg>
+      </a>
+      <a class="icon-btn icon-btn--cart" href="cart.html" aria-label="Cart">
+        <svg class="icon icon--md"><use href="#i-cart"/></svg>
+        <span class="cart-badge js-cart-count">0</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="searchbar" id="searchbar" hidden>
+    <div class="container">
+      <form class="searchbar__form" role="search" onsubmit="return false">
+        <svg class="icon icon--md"><use href="#i-search"/></svg>
+        <input class="searchbar__input" type="search" placeholder="Search for vases, mirrors, candles…" aria-label="Search products">
+        <button class="btn btn--primary btn--sm" type="submit">Search</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main class="h2">
+
+  <!-- ============ Hero — asymmetric split ============ -->
+  <section class="h2-hero">
+    <div class="container h2-hero__grid">
+      <div class="h2-hero__copy">
+        <p class="h2-kicker"><span class="h2-kicker__rule"></span>Est. 2019 &middot; Lahore</p>
+        <h1 class="h2-hero__title">Rooms that<br><em>hold</em> their<br>quiet.</h1>
+        <p class="h2-hero__lede">Stoneware thrown by hand, jute woven by hand, and nothing on this
+          site we have not held ourselves. Two hundred pieces, chosen slowly.</p>
+        <div class="h2-hero__actions">
+          <a class="btn btn--primary btn--lg" href="shop.html">Shop the collection <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></a>
+          <a class="h2-textlink" href="about.html">Our story <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></a>
+        </div>
+        <dl class="h2-hero__facts">
+          <div><dt>Workshops</dt><dd>24</dd></div>
+          <div><dt>Pieces</dt><dd>200</dd></div>
+          <div><dt>Rating</dt><dd>4.9</dd></div>
+        </dl>
+      </div>
+
+      <figure class="h2-hero__media">
+        <img src="images/backgrounds/hero.jpg" alt="A styled console with a ceramic vase, framed print and pleated lamp" width="632" height="346">
+        <figcaption class="h2-hero__chip">
+          <img src="images/products/ceramic-ring-vase.jpg" alt="" loading="lazy" width="64" height="64">
+          <span>
+            <b>Ceramic Ring Vase</b>
+            <span class="h2-hero__chip-meta">PKR 2,450 &middot; in this shot</span>
+          </span>
+          <a class="h2-hero__chip-link" href="product.html" aria-label="View the Ceramic Ring Vase">
+            <svg class="icon icon--arrow"><use href="#i-arrow"/></svg>
+          </a>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ Ticker ============ -->
+  <div class="h2-ticker" aria-hidden="true">
+    <div class="h2-ticker__track"><span class="h2-ticker__word">Handmade in Pakistan</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">Free delivery over PKR 3,000</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">24 partner workshops</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">Double-boxed, always</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">7-day easy returns</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">Small batches only</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">Handmade in Pakistan</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">Free delivery over PKR 3,000</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">24 partner workshops</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">Double-boxed, always</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">7-day easy returns</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg><span class="h2-ticker__word">Small batches only</span><svg class="h2-ticker__sprig" aria-hidden="true"><use href="#i-sprig"/></svg></div>
+  </div>
+
+  <!-- ============ Category mosaic ============ -->
+  <section class="h2-sec h2-cats">
+    <div class="container">
+      <header class="h2-head h2-head--row">
+        <div>
+          <span class="h2-index">01</span>
+          <h2 class="h2-head__title">The<br><em>collection</em></h2>
+        </div>
+        <p class="h2-head__note">Six ways in. Every category is small on purpose &mdash; we would
+          rather carry ten vases we can vouch for than a hundred we cannot.</p>
+        <a class="h2-textlink" href="shop.html">All products <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></a>
+      </header>
+
+      <ul class="h2-bento">
+        <li class="h2-tile h2-tile--a">
+          <a href="category.html">
+            <img src="images/categories/wall-decor.jpg" alt="Wall Decor" loading="lazy" width="432" height="315">
+            <span class="h2-tile__meta">
+              <span class="h2-tile__num">01</span>
+              <span class="h2-tile__text">
+                <span class="h2-tile__label">Wall Decor</span>
+                <span class="h2-tile__note">Prints, hangings and frames</span>
+              </span>
+              <svg class="icon h2-tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </span>
+          </a>
+        </li>
+        <li class="h2-tile h2-tile--b">
+          <a href="category.html">
+            <img src="images/categories/vases-planters.jpg" alt="Vases & Planters" loading="lazy" width="432" height="315">
+            <span class="h2-tile__meta">
+              <span class="h2-tile__num">02</span>
+              <span class="h2-tile__text">
+                <span class="h2-tile__label">Vases &amp; Planters</span>
+                <span class="h2-tile__note">Stoneware, thrown by hand</span>
+              </span>
+              <svg class="icon h2-tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </span>
+          </a>
+        </li>
+        <li class="h2-tile h2-tile--c">
+          <a href="category.html">
+            <img src="images/categories/candle-holders.jpg" alt="Candle & Holders" loading="lazy" width="432" height="315">
+            <span class="h2-tile__meta">
+              <span class="h2-tile__num">03</span>
+              <span class="h2-tile__text">
+                <span class="h2-tile__label">Candle &amp; Holders</span>
+                
+              </span>
+              <svg class="icon h2-tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </span>
+          </a>
+        </li>
+        <li class="h2-tile h2-tile--d">
+          <a href="category.html">
+            <img src="images/categories/mirrors.jpg" alt="Mirrors" loading="lazy" width="432" height="315">
+            <span class="h2-tile__meta">
+              <span class="h2-tile__num">04</span>
+              <span class="h2-tile__text">
+                <span class="h2-tile__label">Mirrors</span>
+                
+              </span>
+              <svg class="icon h2-tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </span>
+          </a>
+        </li>
+        <li class="h2-tile h2-tile--e">
+          <a href="category.html">
+            <img src="images/categories/home-accents.jpg" alt="Home Accents" loading="lazy" width="432" height="315">
+            <span class="h2-tile__meta">
+              <span class="h2-tile__num">05</span>
+              <span class="h2-tile__text">
+                <span class="h2-tile__label">Home Accents</span>
+                <span class="h2-tile__note">The small, deliberate things</span>
+              </span>
+              <svg class="icon h2-tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </span>
+          </a>
+        </li>
+        <li class="h2-tile h2-tile--f">
+          <a href="category.html">
+            <img src="images/categories/storage.jpg" alt="Storage & Organizers" loading="lazy" width="432" height="315">
+            <span class="h2-tile__meta">
+              <span class="h2-tile__num">06</span>
+              <span class="h2-tile__text">
+                <span class="h2-tile__label">Storage &amp; Organizers</span>
+                <span class="h2-tile__note">Jute, rattan, quiet order</span>
+              </span>
+              <svg class="icon h2-tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ Offset feature rows ============ -->
+  <section class="h2-sec h2-feature">
+    <div class="container">
+      <article class="h2-row">
+        <div class="h2-row__media">
+          <img src="images/inspiration/inspiration-2.jpg" alt="Console table styled with a round mirror, vases and a candle" loading="lazy" width="540" height="372">
+        </div>
+        <div class="h2-row__body">
+          <span class="h2-ghost" aria-hidden="true">01</span>
+          <p class="h2-kicker"><span class="h2-kicker__rule"></span>The entryway</p>
+          <h3>A console is the first sentence of a house.</h3>
+          <p>Three objects, different heights, one of them alive. That is the whole formula &mdash;
+            a vase with weight, a mirror to bounce the light back, and something low to break the line.</p>
+          <ul class="h2-row__list">
+            <li><a href="product.html">Ceramic Ring Vase &ndash; Beige<span>PKR 2,450</span></a></li>
+            <li><a href="product.html">Round Wall Mirror &ndash; Brass<span>PKR 4,250</span></a></li>
+            <li><a href="product.html">Scented Candle (Amber)<span>PKR 1,650</span></a></li>
+          </ul>
+          <a class="h2-textlink" href="category.html">Shop the look <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></a>
+        </div>
+      </article>
+
+      <article class="h2-row h2-row--flip">
+        <div class="h2-row__media">
+          <img src="images/inspiration/inspiration-5.jpg" alt="A slim shelf holding candles, books and a potted plant" loading="lazy" width="540" height="372">
+        </div>
+        <div class="h2-row__body">
+          <span class="h2-ghost" aria-hidden="true">02</span>
+          <p class="h2-kicker"><span class="h2-kicker__rule"></span>The shelf</p>
+          <h3>Leave a third of it empty.</h3>
+          <p>The most common mistake is filling every inch. Group in odd numbers, let the negative
+            space do its work, and give one object permission to be the loudest.</p>
+          <ul class="h2-row__list">
+            <li><a href="product.html">Artificial Olive Plant<span>PKR 2,750</span></a></li>
+            <li><a href="product.html">Woven Storage Basket<span>PKR 1,950</span></a></li>
+            <li><a href="product.html">Brass Pedestal Bowl<span>PKR 1,750</span></a></li>
+          </ul>
+          <a class="h2-textlink" href="category.html">Shop the look <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ Product rail ============ -->
+  <section class="h2-sec h2-rail-sec">
+    <div class="container">
+      <header class="h2-head h2-head--row">
+        <div>
+          <span class="h2-index">02</span>
+          <h2 class="h2-head__title">Most<br><em>carried</em></h2>
+        </div>
+        <p class="h2-head__note">What actually leaves the studio, in order.</p>
+        <a class="h2-textlink" href="shop.html">All products <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></a>
+      </header>
+    </div>
+
+    <div class="h2-rail-wrap">
+      <div class="container">
+        <ul class="h2-rail js-rail">
+          <li class="h2-rail__item">
+            <a class="h2-rail__media" href="product.html">
+              <img src="images/products/ceramic-ring-vase.jpg" alt="Ceramic Ring Vase – Beige" loading="lazy" width="260" height="300">
+              <span class="h2-rail__num">01</span>
+            </a>
+            <div class="h2-rail__body">
+              <p class="h2-rail__cat">Vases &amp; Planters</p>
+              <h3 class="h2-rail__name"><a href="product.html">Ceramic Ring Vase &ndash; Beige</a></h3>
+              <p class="h2-rail__price">PKR 2,450</p>
+            </div>
+          </li>
+          <li class="h2-rail__item">
+            <a class="h2-rail__media" href="product.html">
+              <img src="images/products/boho-wall-hanging.jpg" alt="Boho Wall Hanging" loading="lazy" width="260" height="300">
+              <span class="h2-rail__num">02</span>
+            </a>
+            <div class="h2-rail__body">
+              <p class="h2-rail__cat">Wall Decor</p>
+              <h3 class="h2-rail__name"><a href="product.html">Boho Wall Hanging</a></h3>
+              <p class="h2-rail__price">PKR 1,850</p>
+            </div>
+          </li>
+          <li class="h2-rail__item">
+            <a class="h2-rail__media" href="product.html">
+              <img src="images/products/scented-candle.jpg" alt="Scented Candle (Amber)" loading="lazy" width="260" height="300">
+              <span class="h2-rail__num">03</span>
+            </a>
+            <div class="h2-rail__body">
+              <p class="h2-rail__cat">Candle &amp; Holders</p>
+              <h3 class="h2-rail__name"><a href="product.html">Scented Candle (Amber)</a></h3>
+              <p class="h2-rail__price">PKR 1,650 <s>PKR 1,950</s></p>
+            </div>
+          </li>
+          <li class="h2-rail__item">
+            <a class="h2-rail__media" href="product.html">
+              <img src="images/products/decorative-tray.jpg" alt="Decorative Tray – Gold" loading="lazy" width="260" height="300">
+              <span class="h2-rail__num">04</span>
+            </a>
+            <div class="h2-rail__body">
+              <p class="h2-rail__cat">Home Accents</p>
+              <h3 class="h2-rail__name"><a href="product.html">Decorative Tray &ndash; Gold</a></h3>
+              <p class="h2-rail__price">PKR 2,150</p>
+            </div>
+          </li>
+          <li class="h2-rail__item">
+            <a class="h2-rail__media" href="product.html">
+              <img src="images/products/artificial-olive.jpg" alt="Artificial Olive Plant" loading="lazy" width="260" height="300">
+              <span class="h2-rail__num">05</span>
+            </a>
+            <div class="h2-rail__body">
+              <p class="h2-rail__cat">Vases &amp; Planters</p>
+              <h3 class="h2-rail__name"><a href="product.html">Artificial Olive Plant</a></h3>
+              <p class="h2-rail__price">PKR 2,750</p>
+            </div>
+          </li>
+          <li class="h2-rail__item">
+            <a class="h2-rail__media" href="product.html">
+              <img src="images/products/woven-basket.jpg" alt="Woven Storage Basket" loading="lazy" width="260" height="300">
+              <span class="h2-rail__num">06</span>
+            </a>
+            <div class="h2-rail__body">
+              <p class="h2-rail__cat">Storage &amp; Organizers</p>
+              <h3 class="h2-rail__name"><a href="product.html">Woven Storage Basket</a></h3>
+              <p class="h2-rail__price">PKR 1,950</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="container h2-rail__foot">
+      <p class="h2-rail__hint">Drag or scroll &rarr;</p>
+      <div class="h2-rail__nav">
+        <button class="h2-arrow js-rail-prev" type="button" aria-label="Previous products">
+          <svg class="icon icon--sm"><use href="#i-chevron-left"/></svg>
+        </button>
+        <button class="h2-arrow js-rail-next" type="button" aria-label="Next products">
+          <svg class="icon icon--sm"><use href="#i-chevron-right"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Statement ============ -->
+  <section class="h2-statement">
+    <div class="container container--narrow">
+      <svg class="h2-statement__sprig" aria-hidden="true"><use href="#i-sprig"/></svg>
+      <blockquote>
+        <p>We went looking for one good vase and ended up driving to Multan to meet the potter.
+          Six years later that is still the whole business model.</p>
+      </blockquote>
+      <p class="h2-statement__by">Ayesha Khan &mdash; founder</p>
+    </div>
+  </section>
+
+  <!-- ============ Split promo ============ -->
+  <section class="h2-sec h2-promo">
+    <div class="container h2-promo__grid">
+      <div class="h2-promo__panel">
+        <p class="h2-kicker h2-kicker--light"><span class="h2-kicker__rule"></span>First order</p>
+        <h2>Ten per cent, and a note from us in the box.</h2>
+        <p class="h2-promo__text">Use the code below at checkout. It stacks with free delivery
+          over PKR 3,000, which is most of the collection.</p>
+        <p class="h2-promo__code"><span>Code</span> NEST10</p>
+        <a class="btn btn--light" href="shop.html">Start shopping <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="h2-promo__media">
+        <img src="images/backgrounds/promo.jpg" alt="A sideboard styled with vases, candles and a framed print" loading="lazy" width="595" height="116">
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Staggered lookbook ============ -->
+  <section class="h2-sec h2-look">
+    <div class="container">
+      <header class="h2-head h2-head--row">
+        <div>
+          <span class="h2-index">03</span>
+          <h2 class="h2-head__title">In real<br><em>rooms</em></h2>
+        </div>
+        <p class="h2-head__note">Photographed in customers' homes, not a studio set.</p>
+        <a class="h2-textlink" href="index.html#inspiration">More rooms <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></a>
+      </header>
+
+      <ul class="h2-look__grid">
+        <li><a href="index.html#inspiration">
+          <img src="images/inspiration/inspiration-1.jpg" alt="Neutral living room with framed prints and a linen sofa" loading="lazy" width="540" height="372">
+          <span class="h2-look__cap">Living room &middot; Lahore</span>
+        </a></li>
+        <li><a href="index.html#inspiration">
+          <img src="images/inspiration/inspiration-3.jpg" alt="Dining table with a large green centrepiece" loading="lazy" width="540" height="372">
+          <span class="h2-look__cap">Dining &middot; Karachi</span>
+        </a></li>
+        <li><a href="index.html#inspiration">
+          <img src="images/inspiration/inspiration-4.jpg" alt="Bedroom with a macrame wall hanging and layered cushions" loading="lazy" width="540" height="372">
+          <span class="h2-look__cap">Bedroom &middot; Islamabad</span>
+        </a></li>
+        <li><a href="index.html#inspiration">
+          <img src="images/inspiration/inspiration-5.jpg" alt="Slim shelf styled with candles, books and a potted plant" loading="lazy" width="540" height="372">
+          <span class="h2-look__cap">Hallway &middot; Lahore</span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ Voice ============ -->
+  <section class="h2-sec h2-voice">
+    <div class="container h2-voice__grid">
+      <div class="h2-voice__lead">
+        <span class="h2-index">04</span>
+        <h2 class="h2-head__title">What<br><em>they say</em></h2>
+        <span class="rating" aria-label="Rated 5 out of 5"><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg><svg class="icon"><use href="#i-star"/></svg></span>
+        <p class="h2-voice__meta">4.9 average across 1,240 reviews</p>
+      </div>
+
+      <ul class="h2-voice__list">
+        <li>
+          <p>&ldquo;Amazing quality and beautiful designs. It completely transformed my living space,
+            and the packaging alone made me trust the brand.&rdquo;</p>
+          <figure>
+            <img src="images/avatars/ayesha.jpg" alt="" loading="lazy" width="36" height="36">
+            <figcaption><b>Ayesha Khan</b><span>Lahore</span></figcaption>
+          </figure>
+        </li>
+        <li>
+          <p>&ldquo;Fast delivery and the products are even more beautiful in person. The glaze has a
+            speckle that photos do not capture.&rdquo;</p>
+          <figure>
+            <img src="images/avatars/imran.jpg" alt="" loading="lazy" width="36" height="36">
+            <figcaption><b>Imran Ahmed</b><span>Karachi</span></figcaption>
+          </figure>
+        </li>
+        <li>
+          <p>&ldquo;My favourite store for home decor. I have ordered four times now and not once
+            been disappointed.&rdquo;</p>
+          <figure>
+            <img src="images/avatars/sana.jpg" alt="" loading="lazy" width="36" height="36">
+            <figcaption><b>Sana Malik</b><span>Islamabad</span></figcaption>
+          </figure>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ Join ============ -->
+  <section class="h2-join">
+    <div class="container h2-join__grid">
+      <div>
+        <p class="h2-kicker"><span class="h2-kicker__rule"></span>Twice a month, no more</p>
+        <h2 class="h2-join__title">New arrivals, styling notes,<br>and the occasional <em>early</em> look.</h2>
+      </div>
+      <form class="h2-join__form" action="#" method="post">
+        <label class="visually-hidden" for="h2-email">Email address</label>
+        <input id="h2-email" type="email" name="email" placeholder="you@example.com" required>
+        <button class="btn btn--primary" type="submit">Subscribe <svg class="icon icon--arrow"><use href="#i-arrow"/></svg></button>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ Footer ============ -->
+<footer class="footer">
+  <div class="container footer__inner">
+    <div class="footer__col footer__newsletter">
+      <div class="newsletter__head">
+        <span class="newsletter__icon"><svg class="icon icon--md"><use href="#i-mail-solid"/></svg></span>
+        <h2 class="newsletter__title">Stay Updated!</h2>
+      </div>
+      <p class="newsletter__text">Subscribe to get special offers, new arrivals and decor inspiration.</p>
+      <ul class="social">
+        <li><a href="#" aria-label="Facebook"><svg class="icon icon--md"><use href="#i-facebook"/></svg></a></li>
+        <li><a href="#" aria-label="Instagram"><svg class="icon icon--md"><use href="#i-instagram"/></svg></a></li>
+        <li><a href="#" aria-label="Pinterest"><svg class="icon icon--md"><use href="#i-pinterest"/></svg></a></li>
+        <li><a href="#" aria-label="YouTube"><svg class="icon icon--md"><use href="#i-youtube"/></svg></a></li>
+      </ul>
+    </div>
+
+    <nav class="footer__col" aria-labelledby="f-quick">
+      <h2 class="footer__title" id="f-quick">Quick Links</h2>
+      <ul class="footer__links">
+        <li><a href="index.html">Home</a></li><li><a href="shop.html">Shop</a></li><li><a href="about.html">About Us</a></li>
+        <li><a href="#">Blog</a></li><li><a href="index.html#inspiration">Inspiration</a></li><li><a href="contact.html">Contact Us</a></li>
+      </ul>
+    </nav>
+
+    <nav class="footer__col" aria-labelledby="f-service">
+      <h2 class="footer__title" id="f-service">Customer Service</h2>
+      <ul class="footer__links">
+        <li><a href="wishlist.html">My Wishlist</a></li><li><a href="#">Order Tracking</a></li><li><a href="#">Shipping &amp; Delivery</a></li>
+        <li><a href="#">Returns &amp; Refunds</a></li><li><a href="contact.html#faq">FAQs</a></li>
+      </ul>
+    </nav>
+
+    <div class="footer__col">
+      <h2 class="footer__title">Contact Us</h2>
+      <ul class="footer__contact">
+        <li><svg class="icon icon--sm"><use href="#i-phone"/></svg><a href="tel:+923001234567">+92 300 1234567</a></li>
+        <li><svg class="icon icon--sm"><use href="#i-mail"/></svg><a href="mailto:info@nestnookdecor.pk">info@nestnookdecor.pk</a></li>
+        <li><svg class="icon icon--sm"><use href="#i-pin"/></svg><span>Lahore, Pakistan</span></li>
+      </ul>
+    </div>
+
+    <div class="footer__col footer__payments">
+      <h2 class="footer__title">We Accept</h2>
+      <ul class="payments">
+        <li><img src="images/icons/visa.jpg" alt="Visa" loading="lazy" width="37" height="26"></li>
+        <li><img src="images/icons/mastercard.jpg" alt="Mastercard" loading="lazy" width="37" height="26"></li>
+        <li><img src="images/icons/jazzcash.jpg" alt="JazzCash" loading="lazy" width="37" height="26"></li>
+      </ul>
+    </div>
+  </div>
+
+  <img class="footer__plant" src="images/backgrounds/plant.png" alt="" aria-hidden="true" width="122" height="180">
+
+  <div class="copyright">
+    <p>&copy; 2024 Nest &amp; Nook Home Decor. All Rights Reserved.</p>
+  </div>
+</footer>
+
+<script src="js/script.js"></script>
+</body>
+</html>

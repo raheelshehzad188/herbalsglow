@@ -12,23 +12,38 @@
     if ($top->isEmpty()) { $top = $all->take(6); }
     $weekly = $sale->take(4);
     $flashGrid = $all->take(12);
-    $cats = collect($featured_categories ?? $categories ?? []);
+    $cats = collect($featured_categories ?? []);
+    if ($cats->isEmpty()) {
+        $cats = collect($categories ?? [])->filter(function ($c) {
+            return (int) ($c->status ?? 1) === 1;
+        })->values();
+    }
+    $cats = $cats->filter(function ($c) {
+        $slug = (string) ($c->slug ?? '');
+        return $slug !== '' && $slug !== 'frontpage';
+    })->values();
     $slides = collect($Slider ?? []);
-    $brands = \App\Models\Admins\Brand::query()->orderBy('id')->get();
-    $dummyCats = [
-        ['Dresses', 'dresses.webp'],
-        ['Leather Bags', 'bags.webp'],
-        ['Sweaters', 'sweaters.webp'],
-        ['Boots', 'shoes.webp'],
-        ['Gift for Him', 'gift.webp'],
-        ['Sneakers', 'sneakers.webp'],
-        ['Watch', 'watch.webp'],
-        ['Gold Rings', 'ring.webp'],
-        ['Cap', 'cap.webp'],
-        ['Sunglass', 'glass.webp'],
-        ['Baby Shop', 'baby.webp'],
-        ['Leather Bags', 'bags.webp'],
-    ];
+    $brands = \App\Models\Admins\Brand::query()->where('status', 1)->orderBy('id')->get();
+    $h1b1Img = storefront_img(theme_setting('home1.banner1_image', ''), $t4 . '/syle-bg-one.webp');
+    $h1b2Img = storefront_img(theme_setting('home1.banner2_image', ''), $t4 . '/style-bg-two.webp');
+    $h1b1Sub = theme_setting('home1.banner1_subtitle', 'NEW STYLE');
+    $h1b1Title = theme_setting('home1.banner1_title', 'Get 65% Offer & Make New Fusion.');
+    $h1b1Btn = theme_setting('home1.banner1_button', 'Shop Now');
+    $h1b1Url = theme_setting('home1.banner1_url', $shopUrl) ?: $shopUrl;
+    $h1b2Sub = theme_setting('home1.banner2_subtitle', 'Mega OFFER');
+    $h1b2Title = theme_setting('home1.banner2_title', 'Make your New Styles with Our Products');
+    $h1b2Btn = theme_setting('home1.banner2_button', 'Shop Now');
+    $h1b2Url = theme_setting('home1.banner2_url', $shopUrl) ?: $shopUrl;
+    if (is_string($h1b1Url) && strlen($h1b1Url) && $h1b1Url[0] === '/') { $h1b1Url = url($h1b1Url); }
+    if (is_string($h1b2Url) && strlen($h1b2Url) && $h1b2Url[0] === '/') { $h1b2Url = url($h1b2Url); }
+    $h1ViewAll = theme_setting('home1.view_all', 'View All');
+    $h1CatsTitle = theme_setting('home1.categories_title', 'Our Categories');
+    $h1BrandsTitle = theme_setting('home1.brands_title', 'Brand of Products');
+    $h1ArrivalsTitle = theme_setting('home1.arrivals_title', 'NEW ARRIVALS');
+    $h1FlashTitle = theme_setting('home1.flash_title', 'Flash Sale');
+    $h1TopTitle = theme_setting('home1.topselling_title', 'Top Selling Products');
+    $h1WeeklyTitle = theme_setting('home1.weekly_title', 'Best Sell in this Week');
+    $h1BestTitle = theme_setting('home1.best_title', 'Flash Sale');
 @endphp
 
 @if(theme_setting('hero.enabled', true))
@@ -85,26 +100,20 @@
         <div class="style-section">
             <div class="row gy-4 gx-5 gy-lg-0">
                 <div class="col-lg-6">
-                    <div class="product-wrapper wrapper-one" data-aos="fade-right">
+                    <div class="product-wrapper wrapper-one" data-aos="fade-right" style="background-image:url('{{ $h1b1Img }}');background-size:cover;background-position:center;background-repeat:no-repeat;">
                         <div class="wrapper-info">
-                            <span class="wrapper-subtitle">NEW STYLE</span>
-                            <h4 class="wrapper-details">Get 65% Offer
-                                <span class="wrapper-inner-title">& Make New</span> Fusion.
-                            </h4>
-                            <a href="{{ $shopUrl }}" class="shop-btn">Shop Now</a>
+                            <span class="wrapper-subtitle">{{ $h1b1Sub }}</span>
+                            <h4 class="wrapper-details">{!! nl2br(e($h1b1Title)) !!}</h4>
+                            <a href="{{ $h1b1Url }}" class="shop-btn">{{ $h1b1Btn }}</a>
                         </div>
                     </div>
                 </div>
                 <div class="col-lg-6">
-                    <div class="product-wrapper wrapper-two" data-aos="fade-up">
+                    <div class="product-wrapper wrapper-two" data-aos="fade-up" style="background-image:url('{{ $h1b2Img }}');background-size:cover;background-position:center;background-repeat:no-repeat;">
                         <div class="wrapper-info">
-                            <span class="wrapper-subtitle">Mega OFFER</span>
-                            <h4 class="wrapper-details">
-                                Make your New
-                                <span class="wrapper-inner-title">Styles with Our</span>
-                                Products
-                            </h4>
-                            <a href="{{ $shopUrl }}" class="shop-btn">Shop Now</a>
+                            <span class="wrapper-subtitle">{{ $h1b2Sub }}</span>
+                            <h4 class="wrapper-details">{!! nl2br(e($h1b2Title)) !!}</h4>
+                            <a href="{{ $h1b2Url }}" class="shop-btn">{{ $h1b2Btn }}</a>
                         </div>
                     </div>
                 </div>
@@ -113,39 +122,21 @@
     </div>
 </section>
 
-@if(theme_setting('categories.enabled', true))
-<section class="product-category">
+@if(theme_setting('homepage.show_featured', true) && $arrivals->count())
+<section class="product arrival">
     <div class="container">
         <div class="section-title">
-            <h5>Our Categories</h5>
-            <a href="{{ $shopUrl }}" class="view">View All</a>
+            <h5>{{ $h1ArrivalsTitle }}</h5>
+            <a href="{{ $shopUrl }}" class="view">{{ $h1ViewAll }}</a>
         </div>
-        <div class="category-section">
-            @if($cats->count())
-                @foreach($cats->take(12) as $cat)
-                <div class="product-wrapper" data-aos="fade-right">
-                    <div class="wrapper-img">
-                        <a href="{{ url('/category/' . $cat->slug) }}">
-                            <img src="{{ storefront_img($cat->image ?? '', $t4 . '/category-img/dresses.webp') }}" alt="{{ $cat->name }}">
-                        </a>
-                    </div>
-                    <div class="wrapper-info">
-                        <a href="{{ url('/category/' . $cat->slug) }}" class="wrapper-details">{{ $cat->name }}</a>
-                    </div>
+        <div class="arrival-section">
+            <div class="row g-5">
+                @foreach($arrivals->take(8) as $v)
+                <div class="col-lg-3 col-sm-6">
+                    @include('theme4.product_box')
                 </div>
                 @endforeach
-            @else
-                @foreach($dummyCats as $dc)
-                <div class="product-wrapper" data-aos="fade-right">
-                    <div class="wrapper-img">
-                        <a href="{{ $shopUrl }}"><img src="{{ $t4 }}/category-img/{{ $dc[1] }}" alt="{{ $dc[0] }}"></a>
-                    </div>
-                    <div class="wrapper-info">
-                        <a href="{{ $shopUrl }}" class="wrapper-details">{{ $dc[0] }}</a>
-                    </div>
-                </div>
-                @endforeach
-            @endif
+            </div>
         </div>
     </div>
 </section>
@@ -154,16 +145,21 @@
 <section class="product brand" data-aos="fade-up">
     <div class="container">
         <div class="section-title">
-            <h5>Brand of Products</h5>
-            <a href="{{ $shopUrl }}" class="view">View All</a>
+            <h5>{{ $h1BrandsTitle }}</h5>
+            <a href="{{ $shopUrl }}" class="view">{{ $h1ViewAll }}</a>
         </div>
         <div class="brand-section">
             @if($brands->count())
                 @foreach($brands as $brand)
                 <div class="product-wrapper">
                     <div class="wrapper-img">
-                        <a href="{{ $shopUrl }}">
-                            <img src="{{ storefront_img($brand->image ?? '', $t4 . '/brand-img-1.webp') }}" alt="{{ $brand->name }}">
+                        <a href="{{ url('/brand/' . ($brand->slug ?: '')) }}">
+                            @php $brandImg = trim((string) ($brand->image ?? $brand->brand_logo ?? '')); @endphp
+                            @if($brandImg !== '')
+                                <img src="{{ storefront_img($brandImg) }}" alt="{{ $brand->name }}">
+                            @else
+                                <span class="brand-name-fallback">{{ $brand->name }}</span>
+                            @endif
                         </a>
                     </div>
                 </div>
@@ -181,38 +177,18 @@
     </div>
 </section>
 
-@if(theme_setting('homepage.show_featured', true))
-<section class="product arrival">
-    <div class="container">
-        <div class="section-title">
-            <h5>NEW ARRIVALS</h5>
-            <a href="{{ $shopUrl }}" class="view">View All</a>
-        </div>
-        <div class="arrival-section">
-            <div class="row g-5">
-                @foreach($arrivals->take(8) as $v)
-                <div class="col-lg-3 col-sm-6">
-                    @include('theme4.product_box')
-                </div>
-                @endforeach
-            </div>
-        </div>
-    </div>
-</section>
-@endif
-
 @if(theme_setting('homepage.show_sale', true))
 <section class="product flash-sale">
     <div class="container">
         <div class="section-title">
-            <h5>Flash Sale</h5>
+            <h5>{{ $h1FlashTitle }}</h5>
             <div class="countdown-section">
                 <div class="countdown-items"><span id="day" class="number">0</span><span class="text">Days</span></div>
                 <div class="countdown-items"><span id="hour" class="number">0</span><span class="text">Hours</span></div>
                 <div class="countdown-items"><span id="minute" class="number">0</span><span class="text">Minutes</span></div>
                 <div class="countdown-items"><span id="second" class="number">0</span><span class="text">seconds</span></div>
             </div>
-            <a href="{{ $shopUrl }}" class="view">View All</a>
+            <a href="{{ $shopUrl }}" class="view">{{ $h1ViewAll }}</a>
         </div>
         <div class="flash-sale-section">
             <div class="row g-5">
@@ -230,8 +206,8 @@
 <section class="product top-selling">
     <div class="container">
         <div class="section-title">
-            <h5>Top Selling Products</h5>
-            <a href="{{ $shopUrl }}" class="view">View All</a>
+            <h5>{{ $h1TopTitle }}</h5>
+            <a href="{{ $shopUrl }}" class="view">{{ $h1ViewAll }}</a>
         </div>
         <div class="top-selling-section">
             <div class="row g-5">
@@ -248,8 +224,8 @@
 <section class="product weekly-sale">
     <div class="container">
         <div class="section-title">
-            <h5>Best Sell in this Week</h5>
-            <a href="{{ $shopUrl }}" class="view">View All</a>
+            <h5>{{ $h1WeeklyTitle }}</h5>
+            <a href="{{ $shopUrl }}" class="view">{{ $h1ViewAll }}</a>
         </div>
         <div class="weekly-sale-section">
             <div class="row g-5">
@@ -263,20 +239,20 @@
         <div class="style-section">
             <div class="row gy-4 gx-5 gy-lg-0">
                 <div class="col-lg-6">
-                    <div class="product-wrapper wrapper-one" data-aos="fade-right">
+                    <div class="product-wrapper wrapper-one" data-aos="fade-right" style="background-image:url('{{ $h1b1Img }}');background-size:cover;background-position:center;background-repeat:no-repeat;">
                         <div class="wrapper-info">
-                            <span class="wrapper-subtitle">NEW STYLE</span>
-                            <h4 class="wrapper-details">Get 65% Offer <span class="wrapper-inner-title">& Make New</span> Fusion.</h4>
-                            <a href="{{ $shopUrl }}" class="shop-btn">Shop Now</a>
+                            <span class="wrapper-subtitle">{{ $h1b1Sub }}</span>
+                            <h4 class="wrapper-details">{!! nl2br(e($h1b1Title)) !!}</h4>
+                            <a href="{{ $h1b1Url }}" class="shop-btn">{{ $h1b1Btn }}</a>
                         </div>
                     </div>
                 </div>
                 <div class="col-lg-6">
-                    <div class="product-wrapper wrapper-two" data-aos="fade-up">
+                    <div class="product-wrapper wrapper-two" data-aos="fade-up" style="background-image:url('{{ $h1b2Img }}');background-size:cover;background-position:center;background-repeat:no-repeat;">
                         <div class="wrapper-info">
-                            <span class="wrapper-subtitle">Mega OFFER</span>
-                            <h4 class="wrapper-details">Make your New <span class="wrapper-inner-title">Styles with Our</span> Products</h4>
-                            <a href="{{ $shopUrl }}" class="shop-btn">Shop Now</a>
+                            <span class="wrapper-subtitle">{{ $h1b2Sub }}</span>
+                            <h4 class="wrapper-details">{!! nl2br(e($h1b2Title)) !!}</h4>
+                            <a href="{{ $h1b2Url }}" class="shop-btn">{{ $h1b2Btn }}</a>
                         </div>
                     </div>
                 </div>
@@ -288,8 +264,8 @@
 <section class="product best-product">
     <div class="container">
         <div class="section-title">
-            <h5>Flash Sale</h5>
-            <a href="{{ $shopUrl }}" class="view">View All</a>
+            <h5>{{ $h1BestTitle }}</h5>
+            <a href="{{ $shopUrl }}" class="view">{{ $h1ViewAll }}</a>
         </div>
         <div class="best-product-section">
             <div class="row g-4">

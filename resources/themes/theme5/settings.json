@@ -1,0 +1,138 @@
+{
+  "id": 5,
+  "theme_name": "Theme 5 — Hair Colors",
+  "version": "1.0.0",
+  "groups": [
+    {
+      "id": "hero",
+      "label": "Hero slides",
+      "description": "The two banners at the top of the homepage. Current images are already filled in.",
+      "fields": [
+        {"key": "home.hero1_image", "type": "image", "label": "Slide 1 image", "default": "theme5/images/banners/hero-slide-1.webp"},
+        {"key": "home.hero1_title", "type": "textarea", "label": "Slide 1 title", "default": "Find Your\nPerfect\nHair Color"},
+        {"key": "home.hero1_text", "type": "text", "label": "Slide 1 text", "default": "Explore hair color creams, gels and shampoos for every look."},
+        {"key": "home.hero1_button", "type": "text", "label": "Slide 1 button", "default": "Shop Hair Colors"},
+        {"key": "home.hero1_url", "type": "text", "label": "Slide 1 link", "default": "/shop"},
+        {"key": "home.hero2_image", "type": "image", "label": "Slide 2 image", "default": "theme5/images/banners/hero-slide-2.webp"},
+        {"key": "home.hero2_title", "type": "textarea", "label": "Slide 2 title", "default": "Salon Like\nHair Color\nat Home"},
+        {"key": "home.hero2_text", "type": "text", "label": "Slide 2 text", "default": "Rich, long lasting color with 100% grey coverage."},
+        {"key": "home.hero2_button", "type": "text", "label": "Slide 2 button", "default": "Shop Bestseller"},
+        {"key": "home.hero2_url", "type": "text", "label": "Slide 2 link", "default": "/shop"},
+        {"key": "home.benefit1", "type": "textarea", "label": "Benefit 1", "default": "100% Original\nProducts"},
+        {"key": "home.benefit2", "type": "textarea", "label": "Benefit 2", "default": "Free Delivery\nAll Over Pakistan"},
+        {"key": "home.benefit3", "type": "textarea", "label": "Benefit 3", "default": "Cash on Delivery\nPay When You Receive"},
+        {"key": "home.benefit4", "type": "textarea", "label": "Benefit 4", "default": "Easy Returns\nHassle Free"}
+      ]
+    },
+    {
+      "id": "categories",
+      "label": "Shop by category",
+      "description": "Section heading. Category photos and names come from Categories.",
+      "fields": [
+        {"key": "home.categories_title", "type": "text", "label": "Section title", "default": "Shop by Category"},
+        {"key": "home.categories_link", "type": "text", "label": "View all text", "default": "View All"},
+        {"key": "home.categories_url", "type": "text", "label": "View all link", "default": "/categories"}
+      ]
+    },
+    {
+      "id": "promo",
+      "label": "Confidence banner",
+      "fields": [
+        {"key": "home.promo_image", "type": "image", "label": "Banner image", "default": "theme5/images/banners/banner-confidence.webp"},
+        {"key": "home.promo_title", "type": "textarea", "label": "Title", "default": "Your Color.\nYour Confidence."},
+        {"key": "home.promo_text", "type": "text", "label": "Text", "default": "Premium hair color products for a more beautiful you."},
+        {"key": "home.promo_button", "type": "text", "label": "Button", "default": "Explore Collection"},
+        {"key": "home.promo_url", "type": "text", "label": "Button link", "default": "/shop"}
+      ]
+    },
+    {
+      "id": "featured",
+      "label": "Featured products",
+      "description": "Products themselves are edited under Products. These are the headings and filter labels.",
+      "fields": [
+        {"key": "home.featured_title", "type": "text", "label": "Section title", "default": "Featured Products"},
+        {"key": "home.tab_all", "type": "text", "label": "Tab: all", "default": "All Products"},
+        {"key": "home.tab_cream", "type": "text", "label": "Tab: cream", "default": "Hair Color Cream"},
+        {"key": "home.tab_gel", "type": "text", "label": "Tab: gel", "default": "Hair Color Gel"},
+        {"key": "home.tab_shampoo", "type": "text", "label": "Tab: shampoo", "default": "Hair Color Shampoo"}
+      ]
+    },
+    {
+      "id": "brands",
+      "label": "Shop by brand",
+      "description": "Logos and names come from Brands. Add a brand, upload its logo, and keep it Active. It then appears here and links to that brand's page.",
+      "fields": [
+        {"key": "home.brands_show", "type": "boolean", "label": "Show this section on the homepage", "default": true},
+        {"key": "home.brands_title", "type": "text", "label": "Section title", "default": "Shop by Brand"},
+        {"key": "home.brands_link", "type": "text", "label": "View all text", "default": "View All"},
+        {"key": "home.brands_url", "type": "text", "label": "View all link", "default": "/brands"}
+      ]
+    },
+    {
+      "id": "shades",
+      "label": "Shades",
+      "fields": [
+        {"key": "home.shades_show", "type": "boolean", "label": "Show this section on the homepage", "default": true},
+        {"key": "home.shades_title", "type": "text", "label": "Section title", "default": "Choose a Shade That Feels Like You"},
+        {"key": "home.shades_text", "type": "text", "label": "Section text", "default": "Popular hair color shades for a naturally beautiful look."},
+        {"key": "home.shades_link", "type": "text", "label": "View all text", "default": "View All Shades"},
+        {"key": "home.shades_url", "type": "text", "label": "View all link", "default": "/shop"},
+        {"key": "home.shade1_image", "type": "image", "label": "Shade 1 image", "default": "theme5/images/shades/natural-black-large.webp"},
+        {"key": "home.shade1_name", "type": "text", "label": "Shade 1 name", "default": "Natural Black"},
+        {"key": "home.shade1_text", "type": "text", "label": "Shade 1 caption", "default": "Classic and elegant"},
+        {"key": "home.shade1_url", "type": "text", "label": "Shade 1 link", "default": "/shop"},
+        {"key": "home.shade2_image", "type": "image", "label": "Shade 2 image", "default": "theme5/images/shades/dark-brown-large.webp"},
+        {"key": "home.shade2_name", "type": "text", "label": "Shade 2 name", "default": "Dark Brown"},
+        {"key": "home.shade2_text", "type": "text", "label": "Shade 2 caption", "default": "Rich and natural"},
+        {"key": "home.shade2_url", "type": "text", "label": "Shade 2 link", "default": "/shop"},
+        {"key": "home.shade3_image", "type": "image", "label": "Shade 3 image", "default": "theme5/images/shades/chocolate-brown-large.webp"},
+        {"key": "home.shade3_name", "type": "text", "label": "Shade 3 name", "default": "Chocolate Brown"},
+        {"key": "home.shade3_text", "type": "text", "label": "Shade 3 caption", "default": "Soft and stylish"},
+        {"key": "home.shade3_url", "type": "text", "label": "Shade 3 link", "default": "/shop"},
+        {"key": "home.shade4_image", "type": "image", "label": "Shade 4 image", "default": "theme5/images/shades/burgundy-large.webp"},
+        {"key": "home.shade4_name", "type": "text", "label": "Shade 4 name", "default": "Burgundy"},
+        {"key": "home.shade4_text", "type": "text", "label": "Shade 4 caption", "default": "Bold and trendy"},
+        {"key": "home.shade4_url", "type": "text", "label": "Shade 4 link", "default": "/shop"}
+      ]
+    },
+    {
+      "id": "guide",
+      "label": "How to choose",
+      "fields": [
+        {"key": "home.guide_title", "type": "text", "label": "Title", "default": "How to Choose Your Hair Color?"},
+        {"key": "home.guide_text", "type": "textarea", "label": "Text", "default": "Simple tips to help you find the right shade for your skin tone and style."},
+        {"key": "home.guide_button", "type": "text", "label": "Button", "default": "Read Full Guide"},
+        {"key": "home.guide_url", "type": "text", "label": "Button link", "default": "/faq"},
+        {"key": "home.guide_image", "type": "image", "label": "Model image", "default": "theme5/images/banners/guide-model.webp"},
+        {"key": "home.tip1_title", "type": "text", "label": "Tip 1 title", "default": "Consider Your Skin Tone"},
+        {"key": "home.tip1_text", "type": "text", "label": "Tip 1 text", "default": "Choose shades that complement your complexion."},
+        {"key": "home.tip2_title", "type": "text", "label": "Tip 2 title", "default": "Think About Your Style"},
+        {"key": "home.tip2_text", "type": "text", "label": "Tip 2 text", "default": "Natural or bold, pick what suits you."},
+        {"key": "home.tip3_title", "type": "text", "label": "Tip 3 title", "default": "Check Product Type"},
+        {"key": "home.tip3_text", "type": "text", "label": "Tip 3 text", "default": "Cream, gel or shampoo – select what works for you."},
+        {"key": "home.tip4_title", "type": "text", "label": "Tip 4 title", "default": "Read Reviews"},
+        {"key": "home.tip4_text", "type": "text", "label": "Tip 4 text", "default": "See real customer experiences before buying."}
+      ]
+    },
+    {
+      "id": "reviews",
+      "label": "Customer reviews",
+      "description": "Heading and link only. Quotes are managed in Admin → Testimonials.",
+      "fields": [
+        {"key": "home.reviews_title", "type": "text", "label": "Section title", "default": "What Our Customers Say"},
+        {"key": "home.reviews_link", "type": "text", "label": "View all text", "default": "View All Reviews"},
+        {"key": "home.reviews_url", "type": "text", "label": "View all link", "default": "/reviews"}
+      ]
+    },
+    {
+      "id": "faq",
+      "label": "Homepage FAQs",
+      "description": "Questions and answers come from FAQ in the admin. Only active FAQs are shown, up to six. These fields are the heading and the view-all link.",
+      "fields": [
+        {"key": "home.faq_title", "type": "text", "label": "Section title", "default": "Frequently Asked Questions"},
+        {"key": "home.faq_link", "type": "text", "label": "View all text", "default": "View All FAQs"},
+        {"key": "home.faq_url", "type": "text", "label": "View all link", "default": "/faq"}
+      ]
+    }
+  ]
+}

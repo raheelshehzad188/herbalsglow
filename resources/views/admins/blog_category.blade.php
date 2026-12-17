@@ -21,7 +21,7 @@
                     <form class="form-horizontal" role="form" method="post" enctype="multipart/form-data">
                         @csrf
                         <div class="form-group"><label class="col-lg-4 control-label">English Title</label>
-                            <div class="col-lg-8"><input type="text" required name="title_english" value="{{isset($edit->title_english) ? $edit->title_english : ""}}"  class="form-control">
+                            <div class="col-lg-8"><input type="text" required name="title_english" value="{{ $edit->title_english ?? $edit->name ?? '' }}"  class="form-control">
                                 @error('title_english')
                                 <span class="help-block m-b-none text-danger">{{$message}}</span>
                                 @enderror
@@ -92,9 +92,9 @@
               @foreach ($categories as $item)
                   <tr>
                     <td>{{$sr++}}</td>
-                    <td>{{$item->title_english}}</td>
+                    <td>{{ $item->title_english ?? $item->name ?? $item->slug }}</td>
                     <!--<td>{{$item->title_urdu}}</td>-->
-                    <td>{{\Carbon\Carbon::parse($item->created_at)->diffForHumans()}}</td>
+                    <td>{{ $item->created_at ? \Carbon\Carbon::parse($item->created_at)->diffForHumans() : '—' }}</td>
             
                     <td>
                       <a href="{{route('admins.blog_category')}}/{{$item->id}}" class="btn btn-warning">Edit</a>
